@@ -128,12 +128,11 @@ gammaCKpar <- function(matAp, matBp, n.cores = NULL, cut.a = 0.92, cut.p = 0.88,
         		t <- Matrix(t, sparse = T)
         	}
         
-        if(is(t, "ddiMatrix")) {
-          t <- t * 2
-        } else {
-          t@x[t@x >= cut[1]] <- 2
-          t@x[t@x >= cut[2] & t@x < cut[1]] <- 1
+        if (is(t, "ddiMatrix")) {
+          t <- as(t, "generalMatrix")
         }
+        t@x[t@x >= cut[1]] <- 2
+        t@x[t@x >= cut[2] & t@x < cut[1]] <- 1
         gc()
 
         slice.1 <- m[[2]]

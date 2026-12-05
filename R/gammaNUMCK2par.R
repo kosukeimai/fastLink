@@ -89,11 +89,10 @@ gammaNUMCK2par <- function(matAp, matBp, n.cores = NULL, cut.a = 1) {
         t[ t > cut ] <- 0
         t <- Matrix(t, sparse = T)
         
-        if(is(t, "ddiMatrix")) {
-          t <- t * 2
-        } else {
-          t@x[t@x <= cut] <- 2
+        if (is(t, "ddiMatrix")) {
+          t <- as(t, "generalMatrix")
         }
+        t@x[t@x <= cut] <- 2
         gc()
         
         slice.1 <- m[[2]]
