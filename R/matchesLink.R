@@ -73,32 +73,19 @@ matchesLink <- function(gammalist, nobs.a, nobs.b, em, thresh, n.cores = NULL) {
     n.lim.2 <- limit.2[-1] - limit.2[-last2]
 
     ## Get the correct cuts
-    em.obj <- data.frame(em$patterns.w)
-    em.obj$zeta.j <- em$zeta.j
-    em.obj <- em.obj[order(em.obj[, "weights"]), ]
-    l.t <- thresh[1]
-    u.t <- thresh[2]
-    
-    l.b <- suppressWarnings(min(em.obj$weights[em.obj$zeta.j >= l.t]))
-    if(is.na(u.t)){
-        u.b <- 1e10
-    }else{
-        u.b <- max(em.obj$weights[em.obj$zeta.j < u.t])
+    keep <- em$zeta.j >= thresh[1]
+    if (length(thresh) > 1L && !is.na(thresh[2])) {
+        keep <- keep & em$zeta.j < thresh[2]
     }
-
-    tablem <- em$patterns.w[em$patterns.w[, "weights"] >= l.b & em$patterns.w[, "weights"] < u.b, ]
-    list <- tablem
+    list <- em$patterns.w[which(keep), , drop = FALSE]
+    if (!nrow(list)) {
+        return(structure(data.frame(inds.a = integer(), inds.b = integer()),
+                         class = c("fastLink", "matchesLink")))
+    }
     list[is.na(list)] <- 4
 
-    if(is.null(dim(list))) {
-        list <- t(as.matrix(list))
-    }
-
-    list <- list[, !colnames(list) %in% c("counts", "weights", "p.gamma.j.m", "p.gamma.j.u")]
-
-    if(is.null(dim(list))) {
-        list <- t(as.matrix(list))
-    }
+    list <- list[, !colnames(list) %in% c("counts", "weights", "p.gamma.j.m", "p.gamma.j.u"),
+                 drop = FALSE]
 
     ncol <- ncol(list)
     power <- rep(NA, length(gammalist))
