@@ -79,22 +79,12 @@ gammaNUMCKpar <- function(matAp, matBp, n.cores = NULL, cut.a = 1, cut.p = 2) {
         e <- as.matrix(y[[1]])        
 
         t <- calcPWDcpp(as.matrix(x), as.matrix(e))
-        t[ t == 0 ] <- cut[1]
-        t[ t > cut[2] ] <- 0
-        t <- Matrix(t, sparse = T)
-
-        if (is(t, "ddiMatrix")) {
-          t <- as(t, "generalMatrix")
-        }
-        t@x[t@x <= cut[1]] <- cut[2] + 1; gc()
-        t@x[t@x > cut[1] & t@x <= cut[2]] <- 1; gc()
-        
         slice.1 <- m[[2]]
         slice.2 <- y[[2]]
-        indexes.2 <- which(t == cut[2] + 1, arr.ind = T)
+        indexes.2 <- which(t <= cut[1], arr.ind = TRUE)
         indexes.2[, 1] <- indexes.2[, 1] + slice.2
         indexes.2[, 2] <- indexes.2[, 2] + slice.1
-        indexes.1 <- which(t == 1, arr.ind = T)
+        indexes.1 <- which(t > cut[1] & t <= cut[2], arr.ind = TRUE)
         indexes.1[, 1] <- indexes.1[, 1] + slice.2
         indexes.1[, 2] <- indexes.1[, 2] + slice.1
         list(indexes.2, indexes.1)
@@ -141,12 +131,12 @@ gammaNUMCKpar <- function(matAp, matBp, n.cores = NULL, cut.a = 1, cut.p = 2) {
             on.exit(stopCluster(cl))            
         }
         
-        final.list2 <- foreach(i = 1:length(matches.2)) %oper% {
+        final.list2 <- foreach(i = seq_along(matches.2)) %oper% {
             ht1 <- which(matrix.1 == matches.2[[i]][[1]]); ht2 <- which(matrix.2 == matches.2[[i]][[2]])
             list(ht1, ht2)
         }
         
-        final.list1 <- foreach(i = 1:length(matches.1)) %oper% {
+        final.list1 <- foreach(i = seq_along(matches.1)) %oper% {
             ht1 <- which(matrix.1 == matches.1[[i]][[1]]); ht2 <- which(matrix.2 == matches.1[[i]][[2]])
             list(ht1, ht2)
         }

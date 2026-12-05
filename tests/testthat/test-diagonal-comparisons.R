@@ -26,3 +26,13 @@ test_that("string cutoffs classify full and partial diagonal matches", {
     expect_equal(partial$matches2, pairs[3])
     expect_equal(partial$matches1, pairs[1:2])
 })
+
+test_that("zero numeric cutoffs preserve exact agreement", {
+    values <- c(0, 10, 20)
+    pairs <- lapply(seq_along(values), function(i) list(i, i))
+    binary <- gammaNUMCK2par(values, values, n.cores = 1, cut.a = 0)
+    partial <- gammaNUMCKpar(values, values, n.cores = 1, cut.a = 0, cut.p = 0)
+    expect_equal(binary$matches2, pairs)
+    expect_equal(partial$matches2, pairs)
+    expect_length(partial$matches1, 0)
+})
