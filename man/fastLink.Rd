@@ -84,8 +84,8 @@ If set to FALSE parameters estimates are obtained from a model that allows for d
 \item{tol.em}{Convergence tolerance for the EM Algorithm. Default is 1e-04.}
 
 \item{threshold.match}{A number between 0 and 1 indicating either the lower bound (if only one number provided) or the range of certainty that the
-user wants to declare a match. For instance, threshold.match = .85 will return all pairs with posterior probability greater than .85 as matches,
-while threshold.match = c(.85, .95) will return all pairs with posterior probability between .85 and .95 as matches.}
+user wants to declare a match. For instance, threshold.match = .85 will return all pairs with posterior probability at least .85 as matches,
+while threshold.match = c(.85, .95) will return all pairs with posterior probability at least .85 and below .95 as matches.}
 
 \item{return.all}{Whether to return the most likely match for each observation in dfA and dfB. Overrides user setting of \code{threshold.match} by setting
 \code{threshold.match} to 0.0001, and automatically dedupes all matches. Default is FALSE.}

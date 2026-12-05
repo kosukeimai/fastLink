@@ -56,8 +56,8 @@
 #' @param n.cores Number of cores to parallelize over. Default is NULL.
 #' @param tol.em Convergence tolerance for the EM Algorithm. Default is 1e-04.
 #' @param threshold.match A number between 0 and 1 indicating either the lower bound (if only one number provided) or the range of certainty that the
-#' user wants to declare a match. For instance, threshold.match = .85 will return all pairs with posterior probability greater than .85 as matches,
-#' while threshold.match = c(.85, .95) will return all pairs with posterior probability between .85 and .95 as matches.
+#' user wants to declare a match. For instance, threshold.match = .85 will return all pairs with posterior probability at least .85 as matches,
+#' while threshold.match = c(.85, .95) will return all pairs with posterior probability at least .85 and below .95 as matches.
 #' @param return.all Whether to return the most likely match for each observation in dfA and dfB. Overrides user setting of \code{threshold.match} by setting
 #' \code{threshold.match} to 0.0001, and automatically dedupes all matches. Default is FALSE.
 #' @param return.df Whether to return the entire dataframe of dfA and dfB instead of just the indices. Default is FALSE.
@@ -370,7 +370,7 @@ fastLink <- function(dfA, dfB, varnames,
         resultsEM <- emlinkRS(counts, em.obj, nr_a, nr_b)
     }
 
-    if(max(resultsEM$zeta.j) < threshold.match) {
+    if(max(resultsEM$zeta.j) < threshold.match[1]) {
         warning(paste0("No matches found for the threshold value used. We recommend trying a lower threshold.match value. Note that you currently have threshold.match set to ", threshold.match, "."))
     }
 
