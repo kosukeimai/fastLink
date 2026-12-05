@@ -76,7 +76,7 @@ clusterMatch <- function(vecA, vecB,
     dims.include <- c(1, which(diffs > min.var) + 1)
     
     ## Get first K dimensions
-    dims <- pred[,1:dims.include]
+    dims <- pred[, dims.include, drop = FALSE]
   }else{
     dims <- as.numeric(as.factor(vec))
     weighted.kmeans <- FALSE
