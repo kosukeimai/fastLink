@@ -90,14 +90,14 @@ gammaNUMCKpar <- function(matAp, matBp, n.cores = NULL, cut.a = 1, cut.p = 2) {
           t@x[t@x > cut[1] & t@x <= cut[2]] <- 1; gc()       	
         }
         
-        slice.1 <- m[[2]]
-        slice.2 <- y[[2]]
+        row_offset <- m[[2]]
+        col_offset <- y[[2]]
         indexes.2 <- which(t == cut[2] + 1, arr.ind = T)
-        indexes.2[, 1] <- indexes.2[, 1] + slice.2
-        indexes.2[, 2] <- indexes.2[, 2] + slice.1
+        indexes.2[, 1] <- indexes.2[, 1] + row_offset
+        indexes.2[, 2] <- indexes.2[, 2] + col_offset
         indexes.1 <- which(t == 1, arr.ind = T)
-        indexes.1[, 1] <- indexes.1[, 1] + slice.2
-        indexes.1[, 2] <- indexes.1[, 2] + slice.1
+        indexes.1[, 1] <- indexes.1[, 1] + row_offset
+        indexes.1[, 2] <- indexes.1[, 2] + col_offset
         list(indexes.2, indexes.1)
     }
 
