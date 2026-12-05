@@ -127,7 +127,7 @@ gammaCK2par <- function(matAp, matBp, n.cores = NULL, cut.a = 0.92, method = "jw
         }
         
         if (is(t, "ddiMatrix")) {
-          t <- as(t, "generalMatrix")
+          t <- methods::as(t, "generalMatrix")
         }
         t@x[t@x >= cut] <- 2
         gc()

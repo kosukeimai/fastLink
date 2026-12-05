@@ -129,7 +129,7 @@ gammaCKpar <- function(matAp, matBp, n.cores = NULL, cut.a = 0.92, cut.p = 0.88,
         	}
         
         if (is(t, "ddiMatrix")) {
-          t <- as(t, "generalMatrix")
+          t <- methods::as(t, "generalMatrix")
         }
         t@x[t@x >= cut[1]] <- 2
         t@x[t@x >= cut[2] & t@x < cut[1]] <- 1
