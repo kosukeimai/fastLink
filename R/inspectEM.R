@@ -17,11 +17,11 @@
 inspectEM <- function(object, posterior.range = c(0.85, 1), digits = 3){
 
     ## Extract EM object
-    if("fastLink.EM" %in% class(object)){
+    if(inherits(object, "fastLink.EM")){
         em <- object
-    }else if(length(class(object)) == 1 & "fastLink" %in% class(object)){
+    }else if(inherits(object, "fastLink") && !is.null(object$EM)){
         em <- object$EM
-    }else if(!("fastLink" %in% class(object))){
+    }else{
         stop("inspectEM() is not compatible with the input object.")
     }
 
