@@ -51,6 +51,7 @@ clean visualization of EM results in summary functions.}
 \item{p.u}{The probability of a pair not matching.}
 \item{p.gamma.k.m}{The matching probability for a specific matching field.}
 \item{p.gamma.k.u}{The non-matching probability for a specific matching field.}
+\item{agreement.levels}{The agreement codes for each field, in fitted probability order.}
 \item{p.gamma.j.m}{The probability that a pair is in the matched set given a particular agreement pattern.}
 \item{p.gamma.j.u}{The probability that a pair is in the unmatched set given a particular agreement pattern.}
 \item{patterns.w}{Counts of the agreement patterns observed, along with the Felligi-Sunter Weights.}

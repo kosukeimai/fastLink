@@ -34,6 +34,7 @@
 #' \item{p.u}{The probability of a pair not matching.}
 #' \item{p.gamma.k.m}{The matching probability for a specific matching field.}
 #' \item{p.gamma.k.u}{The non-matching probability for a specific matching field.}
+#' \item{agreement.levels}{The agreement codes for each field, in fitted probability order.}
 #' \item{p.gamma.j.m}{The probability that a pair is in the matched set given a particular agreement pattern.}
 #' \item{p.gamma.j.u}{The probability that a pair is in the unmatched set given a particular agreement pattern.}
 #' \item{patterns.w}{Counts of the agreement patterns observed, along with the Felligi-Sunter Weights.}
@@ -94,6 +95,8 @@ emlinkMARmov <- function(patterns, nobs.a, nobs.b,
 
     ## Patterns counts:
     n.j <- as.matrix(patterns[, (nfeatures + 1)]) # Counts
+
+    agreement.levels <- fittedAgreementLevels(gamma.j.k, nfeatures)
 
     ## Number of unique patterns:
     N <- nrow(gamma.j.k)
@@ -225,7 +228,7 @@ emlinkMARmov <- function(patterns, nobs.a, nobs.b,
 
         for (i in 1:nfeatures) {
             temp.01 <- temp.02 <- gamma.j.k[, i]
-            temp.1 <- unique(na.omit(temp.01))
+            temp.1 <- agreement.levels[[i]]
             temp.2 <- p.gamma.k.m[[i]]
             temp.3 <- p.gamma.k.u[[i]]
             for (j in 1:length(temp.1)) {
@@ -267,7 +270,7 @@ emlinkMARmov <- function(patterns, nobs.a, nobs.b,
 
         for (i in 1:nfeatures) {
             temp.01 <- temp.02 <- gamma.j.k[, i]
-            temp.1 <- unique(na.omit(temp.01))
+            temp.1 <- agreement.levels[[i]]
             
             temp.2 <- rep(alpha1, (length(temp.1) - 1))
             temp.3 <- c(alpha0, temp.2)
@@ -339,9 +342,17 @@ emlinkMARmov <- function(patterns, nobs.a, nobs.b,
                        "nobs.a" = nobs.a, "nobs.b" = nobs.b, "varnames" = paste0("gamma.", 1:nfeatures))
     }
 
+    output$agreement.levels <- agreement.levels
     class(output) <- c("fastLink", "fastLink.EM")
     
     return(output)
+}
+
+fittedAgreementLevels <- function(patterns, nfeatures) {
+    lapply(seq_len(nfeatures), function(i) {
+        values <- patterns[, i]
+        unique(values[!is.na(values)])
+    })
 }
 
 #' emlinkRS
@@ -356,7 +367,8 @@ emlinkMARmov <- function(patterns, nobs.a, nobs.b,
 #' containing all observed matching patterns in the full sample and the number of times that pattern
 #' is observed.
 #' @param em.out The output from `emlinkMARmov()`, an EM object estimated
-#' on a smaller random sample to apply to counts from a larger sample
+#' on a smaller random sample to apply to counts from a larger sample. Each nonmissing
+#' agreement code in the new data must have been observed for that field during training.
 #' @param nobs.a Total number of observations in dataset A
 #' @param nobs.b Total number of observations in dataset B
 #'
@@ -366,6 +378,7 @@ emlinkMARmov <- function(patterns, nobs.a, nobs.b,
 #' \item{p.u}{The posterior probability of a pair not matching.}
 #' \item{p.gamma.k.m}{The posterior of the matching probability for a specific matching field.}
 #' \item{p.gamma.k.u}{The posterior of the non-matching probability for a specific matching field.}
+#' \item{agreement.levels}{The agreement codes for each field, in fitted probability order.}
 #' \item{p.gamma.j.m}{The posterior probability that a pair is in the matched set given a particular agreement pattern.}
 #' \item{p.gamma.j.u}{The posterior probability that a pair is in the unmatched set given a particular agreement pattern.}
 #' \item{patterns.w}{Counts of the agreement patterns observed, along with the Felligi-Sunter Weights.}
@@ -432,7 +445,7 @@ emlinkRS <- function(patterns.out, em.out, nobs.a, nobs.b){
         patterns.out <- as.data.frame(t(as.matrix(patterns.out)))
     }
     nfeatures <- ncol(patterns.out) - 1
-    gamma.j.k <- as.matrix(patterns.out[, 1:nfeatures])
+    gamma.j.k <- as.matrix(patterns.out[, seq_len(nfeatures), drop = FALSE])
     N <- nrow(gamma.j.k)
     
     p.m <- em.out$p.m
@@ -448,19 +461,32 @@ emlinkRS <- function(patterns.out, em.out, nobs.a, nobs.b){
     p.gamma.j.m <- matrix(rep(NA, N), nrow = N, ncol = 1)
     p.gamma.j.u <- matrix(rep(NA, N), nrow = N, ncol = 1)
 
-    for (i in 1:nfeatures) {
-        temp.01 <- temp.02 <- gamma.j.k[, i]
-        temp.1 <- unique(na.omit(temp.01))
-        temp.2 <- p.gamma.k.m[[i]]
-        temp.3 <- p.gamma.k.u[[i]]
-        for (j in 1:length(temp.1)) {
-            temp.01[temp.01 == temp.1[j]] <- temp.2[j]
-            temp.02[temp.02 == temp.1[j]] <- temp.3[j]
-        }
-        p.gamma.k.j.m[i, ] <- temp.01
-        p.gamma.k.j.u[i, ] <- temp.02
+    if (length(p.gamma.k.m) != nfeatures || length(p.gamma.k.u) != nfeatures) {
+        stop("Expected fitted probabilities for each comparison field.")
     }
-    
+    agreement.levels <- em.out$agreement.levels
+    if (is.null(agreement.levels)) {
+        # Older fits retain the training patterns in the order used by the EM.
+        agreement.levels <- fittedAgreementLevels(em.out$patterns.w, nfeatures)
+    }
+    for (i in seq_len(nfeatures)) {
+        levels <- agreement.levels[[i]]
+        if (length(levels) != length(p.gamma.k.m[[i]]) ||
+            length(levels) != length(p.gamma.k.u[[i]])) {
+            stop("Cannot recover the fitted agreement levels for field ", i,
+                 ". Supply the original training fit.")
+        }
+        values <- gamma.j.k[, i]
+        index <- match(values, levels)
+        unseen <- !is.na(values) & is.na(index)
+        if (any(unseen)) {
+            stop("Agreement level ", values[which(unseen)[1]], " in field ", i,
+                 " was not observed during training.")
+        }
+        p.gamma.k.j.m[i, ] <- p.gamma.k.m[[i]][index]
+        p.gamma.k.j.u[i, ] <- p.gamma.k.u[[i]][index]
+    }
+
     sumlog <- function(x) {
         sum(log(x), na.rm = T)
     }
@@ -500,6 +526,7 @@ emlinkRS <- function(patterns.out, em.out, nobs.a, nobs.b){
     output <- list("zeta.j" = zeta.j, "p.m" = em.out$p.m, "p.u" = em.out$p.u, "p.gamma.k.m" = em.out$p.gamma.k.m, "p.gamma.k.u" = em.out$p.gamma.k.u,
                    "p.gamma.j.m" = p.gamma.j.m, "p.gamma.j.u" = p.gamma.j.u, "patterns.w" = data.w, "iter.converge" = em.out$iter.converge,
                    "nobs.a" = nobs.a, "nobs.b" = nobs.b, "varnames" = em.out$varnames)
+    output$agreement.levels <- agreement.levels
     class(output) <- c("fastLink", "fastLink.EM")
     
     return(output)
