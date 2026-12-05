@@ -13,13 +13,12 @@
 #'
 #' @export
 aggconfusion <- function(object) {
-  y <- unlist(object)
-  
-  D <- sum(y[grep("confusion.table1", names(y))])
-  B <- sum(y[grep("confusion.table2", names(y))])
-  C <- sum(y[grep("confusion.table3", names(y))])
-  A <- sum(y[grep("confusion.table4", names(y))])
-  
+  total <- Reduce("+", lapply(object, "[[", "confusion.table"), init = matrix(0, 2, 2))
+  D <- total[1, 1]
+  B <- total[1, 2]
+  C <- total[2, 1]
+  A <- total[2, 2]
+
   t1 <- round(rbind(c(D, B), c(C, A)), 2)
   colnames(t1) <- c("'True' Matches", "'True' Non-Matches")
   rownames(t1) <- c("Declared Matches", "Declared Non-Matches")
