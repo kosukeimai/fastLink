@@ -48,11 +48,8 @@ gammaNUMCKpar <- function(matAp, matBp, n.cores = NULL, cut.a = 1, cut.p = 2) {
     matrix.1 <- as.matrix(as.numeric(matAp))
     matrix.2 <- as.matrix(as.numeric(matBp))
 
-    max <- max(max(matrix.1, na.rm = T), max(matrix.2, na.rm = T))   
-    end.points <- c((round((max), 0) + 1), (round(max + cut.p, 0) + 3))
-    matrix.1[is.na(matrix.1)] <- end.points[2]
-    matrix.2[is.na(matrix.2)] <- end.points[1]
-    
+    # Missing distances are excluded by which(). A numeric placeholder
+    # can fall within the cutoff of a real value and double-code the pair.
     u.values.1 <- unique(matrix.1)
     u.values.2 <- unique(matrix.2)
 
@@ -79,14 +76,14 @@ gammaNUMCKpar <- function(matAp, matBp, n.cores = NULL, cut.a = 1, cut.p = 2) {
         e <- as.matrix(y[[1]])        
 
         t <- calcPWDcpp(as.matrix(x), as.matrix(e))
-        slice.1 <- m[[2]]
-        slice.2 <- y[[2]]
+        row_offset <- m[[2]]
+        col_offset <- y[[2]]
         indexes.2 <- which(t <= cut[1], arr.ind = TRUE)
-        indexes.2[, 1] <- indexes.2[, 1] + slice.2
-        indexes.2[, 2] <- indexes.2[, 2] + slice.1
+        indexes.2[, 1] <- indexes.2[, 1] + row_offset
+        indexes.2[, 2] <- indexes.2[, 2] + col_offset
         indexes.1 <- which(t > cut[1] & t <= cut[2], arr.ind = TRUE)
-        indexes.1[, 1] <- indexes.1[, 1] + slice.2
-        indexes.1[, 2] <- indexes.1[, 2] + slice.1
+        indexes.1[, 1] <- indexes.1[, 1] + row_offset
+        indexes.1[, 2] <- indexes.1[, 2] + col_offset
         list(indexes.2, indexes.1)
     }
 
@@ -155,8 +152,8 @@ gammaNUMCKpar <- function(matAp, matBp, n.cores = NULL, cut.a = 1, cut.p = 2) {
     }
     
     na.list <- list()
-    na.list[[1]] <- which(matrix.1 == end.points[2])
-    na.list[[2]] <- which(matrix.2 == end.points[1])
+    na.list[[1]] <- which(is.na(matrix.1))
+    na.list[[2]] <- which(is.na(matrix.2))
     
     out <- list()
     out[["matches2"]] <- final.list2
