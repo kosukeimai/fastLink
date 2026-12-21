@@ -71,6 +71,9 @@ nameReweight <- function(dfA, dfB, EM, gammalist, matchesLink,
     matchesA.f <- dfA[ matchesLink$inds.a, ]
     matchesB.f <- dfB[ matchesLink$inds.b, ]
 
+    # Both merges can reorder rows, and either record can appear in multiple pairs.
+    matchesA.f$id.o <- matchesB.f$id.o <- seq_len(nrow(patterns))
+
     fn.field <- varnames[firstname.field]
 
     ## Gammalist
@@ -99,8 +102,6 @@ nameReweight <- function(dfA, dfB, EM, gammalist, matchesLink,
     fcto$first.name <- rownames(fcto)
     names(fcto)[3] <- fn.field
 
-    matchesA.f$id.o <- 1:nrow(matchesA.f)
-    matchesB.f$id.o <- 1:nrow(matchesB.f)
     matches.names.A <- merge(matchesA.f, fcto, by = fn.field, all.x = T)
     matches.names.B <- merge(matchesB.f, fcto, by = fn.field, all.x = T)
     matches.names.A <- matches.names.A[order(matches.names.A$id.o), ]
