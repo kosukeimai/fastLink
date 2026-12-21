@@ -68,9 +68,6 @@ gammaCKpar <- function(matAp, matBp, n.cores = NULL, cut.a = 0.92, cut.p = 0.88,
     matrix.1 <- as.matrix(as.character(matAp))
     matrix.2 <- as.matrix(as.character(matBp))
 
-    matrix.1[is.na(matrix.1)] <- "1234MF"
-    matrix.2[is.na(matrix.2)] <- "9876ES"
-
     u.values.1 <- unique(matrix.1)
     u.values.2 <- unique(matrix.2)
 
@@ -99,7 +96,7 @@ gammaCKpar <- function(matAp, matBp, n.cores = NULL, cut.a = 0.92, cut.p = 0.88,
         if(strdist == "jw") {
         		t <- 1 - stringdistmatrix(e, x, method = "jw", p = p1, nthread = 1)
         		t[ t < cut[[2]] ] <- 0
-        		t <- Matrix(t, sparse = T)
+            t <- string_score_matrix(t, cut[2])
         }
         
         if(strdist == "dl") {
@@ -109,13 +106,13 @@ gammaCKpar <- function(matAp, matBp, n.cores = NULL, cut.a = 0.92, cut.p = 0.88,
           o <- t(apply(t.1, 1, function(w){ ifelse(w >= t.2, w, t.2)}))
           t <- 1 - t * (1/o)
           t[ t < cut[[2]] ] <- 0
-          t <- Matrix(t, sparse = T)
+          t <- string_score_matrix(t, cut[2])
         }
     
         if(strdist == "jaro") {
         		t <- 1 - stringdistmatrix(e, x, method = "jw", nthread = 1)
         		t[ t < cut[[2]] ] <- 0
-        		t <- Matrix(t, sparse = T)
+            t <- string_score_matrix(t, cut[2])
         	}
 
         if(strdist == "lv") {
@@ -125,7 +122,7 @@ gammaCKpar <- function(matAp, matBp, n.cores = NULL, cut.a = 0.92, cut.p = 0.88,
             o <- t(apply(t.1, 1, function(w){ ifelse(w >= t.2, w, t.2)}))
             t <- 1 - t * (1/o)
         		t[ t < cut[[2]] ] <- 0
-        		t <- Matrix(t, sparse = T)
+            t <- string_score_matrix(t, cut[2])
         	}
         
         if(is(t, "ddiMatrix")) {
@@ -247,8 +244,8 @@ gammaCKpar <- function(matAp, matBp, n.cores = NULL, cut.a = 0.92, cut.p = 0.88,
     }
     
     na.list <- list()
-    na.list[[1]] <- which(matrix.1 == "1234MF")
-    na.list[[2]] <- which(matrix.2 == "9876ES")
+    na.list[[1]] <- which(is.na(matrix.1))
+    na.list[[2]] <- which(is.na(matrix.2))
 
     out <- list()
     out[["matches2"]] <- final.list2

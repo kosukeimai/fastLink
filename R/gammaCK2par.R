@@ -66,9 +66,6 @@ gammaCK2par <- function(matAp, matBp, n.cores = NULL, cut.a = 0.92, method = "jw
     matrix.1 <- as.matrix(as.character(matAp))
     matrix.2 <- as.matrix(as.character(matBp))
 
-    matrix.1[is.na(matrix.1)] <- "1234MF"
-    matrix.2[is.na(matrix.2)] <- "9876ES"
-
     u.values.1 <- unique(matrix.1)
     u.values.2 <- unique(matrix.2)
 
@@ -97,13 +94,13 @@ gammaCK2par <- function(matAp, matBp, n.cores = NULL, cut.a = 0.92, method = "jw
         if(strdist == "jw") {
             t <- 1 - stringdistmatrix(e, x, method = "jw", p = p1, nthread = 1)
             t[ t < cut ] <- 0
-            t <- Matrix(t, sparse = T)
+            t <- string_score_matrix(t, cut)
         }
 
         if(strdist == "jaro") {
             t <- 1 - stringdistmatrix(e, x, method = "jw", nthread = 1)
             t[ t < cut ] <- 0
-            t <- Matrix(t, sparse = T)
+            t <- string_score_matrix(t, cut)
         }
 
         if(strdist == "lv") {
@@ -113,7 +110,7 @@ gammaCK2par <- function(matAp, matBp, n.cores = NULL, cut.a = 0.92, method = "jw
             o <- t(apply(t.1, 1, function(w){ ifelse(w >= t.2, w, t.2)}))
             t <- 1 - t * (1/o)
             t[ t < cut ] <- 0
-            t <- Matrix(t, sparse = T)
+            t <- string_score_matrix(t, cut)
         }
         
         if(strdist == "dl") {
@@ -123,7 +120,7 @@ gammaCK2par <- function(matAp, matBp, n.cores = NULL, cut.a = 0.92, method = "jw
           o <- t(apply(t.1, 1, function(w){ ifelse(w >= t.2, w, t.2)}))
           t <- 1 - t * (1/o)
           t[ t < cut ] <- 0
-          t <- Matrix(t, sparse = T)
+          t <- string_score_matrix(t, cut)
         }
         
         if(is(t, "ddiMatrix")) {
@@ -208,8 +205,8 @@ gammaCK2par <- function(matAp, matBp, n.cores = NULL, cut.a = 0.92, method = "jw
     }
     
     na.list <- list()
-    na.list[[1]] <- which(matrix.1 == "1234MF")
-    na.list[[2]] <- which(matrix.2 == "9876ES")
+    na.list[[1]] <- which(is.na(matrix.1))
+    na.list[[2]] <- which(is.na(matrix.2))
 
     out <- list()
     out[["matches2"]] <- final.list2
@@ -224,3 +221,11 @@ gammaCK2par <- function(matAp, matBp, n.cores = NULL, cut.a = 0.92, method = "jw
 ## End of gammaCK2par
 ## ------------------------
 
+string_score_matrix <- function(scores, cutoff) {
+    # At zero, every nonmissing score qualifies. Sparse and diagonal
+    # representations omit zeros from the stored values classified below.
+    if (cutoff == 0) {
+        return(methods::as(methods::as(scores, "unpackedMatrix"), "generalMatrix"))
+    }
+    Matrix(scores, sparse = TRUE)
+}
