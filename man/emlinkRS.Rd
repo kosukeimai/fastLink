@@ -12,7 +12,10 @@ containing all observed matching patterns in the full sample and the number of t
 is observed.}
 
 \item{em.out}{The output from `emlinkMARmov()`, an EM object estimated
-on a smaller random sample to apply to counts from a larger sample}
+on a smaller random sample to apply to counts from a larger sample. Each nonmissing
+agreement code in the new data must have been observed for that field during training.
+Use the training field order for positional tables. Refit older models if their
+saved training patterns first encountered the codes out of order.}
 
 \item{nobs.a}{Total number of observations in dataset A}
 
@@ -25,6 +28,7 @@ on a smaller random sample to apply to counts from a larger sample}
 \item{p.u}{The posterior probability of a pair not matching.}
 \item{p.gamma.k.m}{The posterior of the matching probability for a specific matching field.}
 \item{p.gamma.k.u}{The posterior of the non-matching probability for a specific matching field.}
+\item{agreement.levels}{The observed nonmissing codes for each field, in ascending order.}
 \item{p.gamma.j.m}{The posterior probability that a pair is in the matched set given a particular agreement pattern.}
 \item{p.gamma.j.u}{The posterior probability that a pair is in the unmatched set given a particular agreement pattern.}
 \item{patterns.w}{Counts of the agreement patterns observed, along with the Felligi-Sunter Weights.}
@@ -69,7 +73,7 @@ g4 <- gammaKpar(dfA$birthyear, dfB$birthyear)
 ## Run tableCounts
 tc <- tableCounts(list(g1, g2, g3, g4), nobs.a = nrow(dfA), nobs.b = nrow(dfB))
 
-em.full <- emlinkRS(tc, em, nrow(dfA), nrow(dfB)
+em.full <- emlinkRS(tc, em, nrow(dfA), nrow(dfB))
 }
 
 }

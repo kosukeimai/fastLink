@@ -22,9 +22,9 @@ pattern. This object is produced by the function: tableCounts.}
 
 \item{tol}{Convergence tolerance. Default is 1e-05}
 
-\item{p.gamma.k.m}{probability that conditional of being in the matched set we observed a specific agreement value for field k.}
+\item{p.gamma.k.m}{Initial match probabilities by field, in ascending order of the observed agreement codes.}
 
-\item{p.gamma.k.u}{probability that conditional of being in the non-matched set we observed a specific agreement value for field k.}
+\item{p.gamma.k.u}{Initial nonmatch probabilities by field, in ascending order of the observed agreement codes.}
 
 \item{prior.lambda}{The prior probability of finding a match, derived from auxiliary data.}
 
@@ -51,6 +51,7 @@ clean visualization of EM results in summary functions.}
 \item{p.u}{The probability of a pair not matching.}
 \item{p.gamma.k.m}{The matching probability for a specific matching field.}
 \item{p.gamma.k.u}{The non-matching probability for a specific matching field.}
+\item{agreement.levels}{The observed nonmissing codes for each field, in ascending order.}
 \item{p.gamma.j.m}{The probability that a pair is in the matched set given a particular agreement pattern.}
 \item{p.gamma.j.u}{The probability that a pair is in the unmatched set given a particular agreement pattern.}
 \item{patterns.w}{Counts of the agreement patterns observed, along with the Felligi-Sunter Weights.}
