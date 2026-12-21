@@ -1,17 +1,25 @@
-test_that("getMatches preserves column name when dfB has a single unique column", {
-  dfA <- data.frame(fname = c("Alice", "Bob"), lname = c("Smith", "Jones"))
-  dfB <- data.frame(fname = c("Alice", "Bob"), lname = c("Smith", "Jones"), b_id = c(101, 102))
+test_that("getMatches keeps column names and aligns rows in both result formats", {
+    a <- data.frame(name = c("Alice", "Bob"), a_id = 1:2)
+    b <- data.frame(name = c("Bob", "Alice"), b_id = c(102L, 101L))
+    indices <- structure(list(inds.a = 1:2, inds.b = 2:1), class = "matchesLink")
+    fit <- structure(list(matches = indices, patterns = data.frame(gamma = c(2, 2)),
+                          posterior = c(.99, .80)), class = "fastLink")
 
-  ml_out <- structure(list(inds.a = 1:2, inds.b = 1:2), class = "matchesLink")
-  res_ml <- getMatches(dfA, dfB, ml_out, combine.dfs = TRUE)
-  expect_true("b_id" %in% names(res_ml))
-  expect_false("dfB.match[, names.dfB]" %in% names(res_ml))
+    for (result in list(indices, fit)) {
+        expected <- data.frame(name = a$name, a_id = 1:2, b_id = 101:102)
+        if (inherits(result, "fastLink")) {
+            expected <- data.frame(expected[1, ], gamma = 2, posterior = .99)
+        }
 
-  fl_out <- structure(
-    list(matches = list(inds.a = 1:2, inds.b = 1:2), patterns = matrix(2, 2, 2)),
-    class = "fastLink"
-  )
-  res_fl <- getMatches(dfA, dfB, fl_out, combine.dfs = TRUE)
-  expect_true("b_id" %in% names(res_fl))
-  expect_false("dfB.match[, names.dfB]" %in% names(res_fl))
+        expect_identical(getMatches(a, b, result), expected)
+        expect_identical(getMatches(a["name"], b, result), expected[names(expected) != "a_id"])
+        expect_identical(getMatches(a, b["b_id"], result), expected)
+        expect_identical(getMatches(a, b["name"], result), expected[names(expected) != "b_id"])
+
+        separate <- getMatches(a["name"], b["b_id"], result, combine.dfs = FALSE)
+        expect_s3_class(separate$dfA.match, "data.frame")
+        expect_s3_class(separate$dfB.match, "data.frame")
+        expect_identical(separate$dfA.match$name, expected$name)
+        expect_identical(separate$dfB.match$b_id, expected$b_id)
+    }
 })
