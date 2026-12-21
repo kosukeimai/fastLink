@@ -103,11 +103,7 @@ gammaCKpar <- function(matAp, matBp, n.cores = NULL, cut.a = 0.92, cut.p = 0.88,
         }
         
         if(strdist == "dl") {
-          t <- stringdistmatrix(e, x, method = "dl", nthread = 1)
-          t.1 <- nchar(as.matrix(e))
-          t.2 <- nchar(as.matrix(x))
-          o <- t(apply(t.1, 1, function(w){ ifelse(w >= t.2, w, t.2)}))
-          t <- 1 - t * (1/o)
+          t <- edit_similarity(e, x, strdist)
           t[ t < cut[[2]] ] <- 0
           t <- Matrix(t, sparse = T)
         }
@@ -119,11 +115,7 @@ gammaCKpar <- function(matAp, matBp, n.cores = NULL, cut.a = 0.92, cut.p = 0.88,
         	}
 
         if(strdist == "lv") {
-            t <- stringdistmatrix(e, x, method = "lv", nthread = 1)
-            t.1 <- nchar(as.matrix(e))
-            t.2 <- nchar(as.matrix(x))
-            o <- t(apply(t.1, 1, function(w){ ifelse(w >= t.2, w, t.2)}))
-            t <- 1 - t * (1/o)
+            t <- edit_similarity(e, x, strdist)
         		t[ t < cut[[2]] ] <- 0
         		t <- Matrix(t, sparse = T)
         	}
@@ -264,3 +256,9 @@ gammaCKpar <- function(matAp, matBp, n.cores = NULL, cut.a = 0.92, cut.p = 0.88,
 ## End of gammaCKpar
 ## ------------------------
 
+edit_similarity <- function(a, b, method) {
+    distance <- stringdistmatrix(a, b, method = method, nthread = 1)
+    # outer keeps the matrix dimensions even if one side has one unique value.
+    longest <- outer(nchar(as.vector(a)), nchar(as.vector(b)), pmax)
+    1 - distance * (1 / longest)
+}

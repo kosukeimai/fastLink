@@ -107,21 +107,13 @@ gammaCK2par <- function(matAp, matBp, n.cores = NULL, cut.a = 0.92, method = "jw
         }
 
         if(strdist == "lv") {
-            t <- stringdistmatrix(e, x, method = "lv", nthread = 1)
-            t.1 <- nchar(as.matrix(e))
-            t.2 <- nchar(as.matrix(x))
-            o <- t(apply(t.1, 1, function(w){ ifelse(w >= t.2, w, t.2)}))
-            t <- 1 - t * (1/o)
+            t <- edit_similarity(e, x, strdist)
             t[ t < cut ] <- 0
             t <- Matrix(t, sparse = T)
         }
         
         if(strdist == "dl") {
-          t <- stringdistmatrix(e, x, method = "dl", nthread = 1)
-          t.1 <- nchar(as.matrix(e))
-          t.2 <- nchar(as.matrix(x))
-          o <- t(apply(t.1, 1, function(w){ ifelse(w >= t.2, w, t.2)}))
-          t <- 1 - t * (1/o)
+          t <- edit_similarity(e, x, strdist)
           t[ t < cut ] <- 0
           t <- Matrix(t, sparse = T)
         }
