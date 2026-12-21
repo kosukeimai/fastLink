@@ -29,8 +29,8 @@
 #' @param cut.a Lower bound for full string-distance match, ranging between 0 and 1. Default is 0.94
 #' @param cut.p Lower bound for partial string-distance match, ranging between 0 and 1. Default is 0.88
 #' @param jw.weight Parameter that describes the importance of the first characters of a string (only needed if stringdist.method = "jw"). Default is .10
-#' @param cut.a.num Lower bound for full numeric match. Default is 1
-#' @param cut.p.num Lower bound for partial numeric match. Default is 2.5
+#' @param cut.a.num Maximum absolute difference for a full numeric match (inclusive). Default is 1
+#' @param cut.p.num Maximum absolute difference for a partial numeric match (inclusive). Default is 2.5
 #' @param priors.obj A list containing priors for auxiliary movers information,
 #' as output from calcMoversPriors(). Default is NULL
 #' @param w.lambda How much weight to give the prior on lambda versus the data. Must range between 0 (no weight on prior) and 1 (weight fully on prior).
