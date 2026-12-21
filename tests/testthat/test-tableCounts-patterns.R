@@ -6,6 +6,7 @@ test_that("tableCounts agrees with individual pair comparisons", {
     exact <- gammaKpar(a, b, n.cores = 1)
     numeric <- gammaNUMCKpar(x, y, n.cores = 1, cut.a = 0.5, cut.p = 1.1)
     observed <- tableCounts(list(exact, numeric), length(a), length(b), n.cores = 1)
+    expect_equal(sum(observed[, "counts"]), length(a) * length(b))
 
     first <- as.vector(2 * outer(a, b, "=="))
     distance <- as.vector(abs(outer(x, y, "-")))
@@ -33,6 +34,7 @@ test_that("high fields retain exact low-order differences", {
     fields <- c(rep(list(first), 16), list(last))
     narrow <- tableCounts(list(first, last), length(a), length(b), n.cores = 1)
     wide <- tableCounts(fields, length(a), length(b), n.cores = 1)
+    expect_equal(sum(wide[, "counts"]), length(a) * length(b))
     expect_identical(unname(wide[, c(1, 17, 18)]), unname(unclass(narrow)))
     for (i in 2:16) expect_identical(wide[, i], wide[, 1])
     expect_error(tableCounts(c(fields, list(last)), length(a), length(b), 1), "17")
@@ -43,6 +45,7 @@ test_that("counts add across record slices", {
     b <- c("x", "z")
     field <- gammaKpar(a, b, n.cores = 1)
     observed <- tableCounts(list(field), length(a), length(b), n.cores = 1)
+    expect_equal(sum(observed[, "counts"]), length(a) * length(b))
     expect_identical(observed[, "gamma.1"], c(0, 2))
     expect_identical(observed[, "counts"], c(24000, 8000))
 })

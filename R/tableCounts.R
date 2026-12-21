@@ -131,7 +131,7 @@ tableCounts <- function(gammalist, nobs.a, nobs.b, n.cores = NULL) {
     rm(gammas); rm(gammas_mat); gc()
 
     ids <- sort(unique(temp[, 1]))
-    counts <- as.numeric(rowsum(temp[, 2], match(temp[, 1], ids)))
+    counts <- as.numeric(rowsum(temp[, 2], temp[, 1]))
     patterns <- matrix(0, nrow = length(ids), ncol = fields)
     valid <- rep(TRUE, length(ids))
 
