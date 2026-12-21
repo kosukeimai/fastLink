@@ -9,14 +9,14 @@ inspectEM(object, posterior.range, digits)
 \arguments{
 \item{object}{The output from either \code{fastLink} or \code{emlinkMARmov}.}
 
-\item{posterior.range}{The range of posterior probabilities to display.
+\item{posterior.range}{One lower bound or two inclusive bounds in nondecreasing order.
 Default is c(0.85, 1).}
 
 \item{digits}{How many digits to include in inspectEM dataframe. Default is 3.}
 }
 \value{
-\code{inspectEM} returns a data frame with information
-about patterns around the provided threshold.
+A list with the selected patterns and model summaries. An empty
+selection returns zero rows and zero expected matches.
 }
 \description{
 Inspect EM objects to analyze successfully and

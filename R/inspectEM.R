@@ -5,12 +5,12 @@
 #'
 #' @usage inspectEM(object, posterior.range, digits)
 #' @param object The output from either \code{fastLink} or \code{emlinkMARmov}.
-#' @param posterior.range The range of posterior probabilities to display.
+#' @param posterior.range One lower bound or two inclusive bounds in nondecreasing order.
 #' Default is c(0.85, 1).
 #' @param digits How many digits to include in inspectEM dataframe. Default is 3.
 #'
-#' @return \code{inspectEM} returns a data frame with information
-#' about patterns around the provided threshold.
+#' @return A list with the selected patterns and model summaries. An empty
+#' selection returns zero rows and zero expected matches.
 #'
 #' @author Ben Fifield <bfifield@princeton.edu>
 #' @export
@@ -25,31 +25,15 @@ inspectEM <- function(object, posterior.range = c(0.85, 1), digits = 3){
         stop("inspectEM() is not compatible with the input object.")
     }
 
-    if(min(posterior.range) < 0 | max(posterior.range) > 1){
-        stop("Please make sure that posterior.range is between 0 and 1.")
-    }
-    if(length(posterior.range) == 1){
-        posterior.range <- c(posterior.range, 1)
-    }
-
-    ## ---------------
-    ## Output patterns
-    ## ---------------
-    ## Clean up object
-    em.ins <- data.frame(em$patterns.w)
-    em.ins$zeta.j <- em$zeta.j
-    em.ins <- em.ins[order(em.ins[, "zeta.j"]), ]
-    
-    ## Which pattern is closest to the threshold?
-    min <- which.min(abs(em.ins$zeta.j - min(posterior.range)))
-    max <- which.min(abs(em.ins$zeta.j - max(posterior.range)))
-    em.ins <- em.ins[min:max,]
+    selection <- posterior_patterns(em, posterior.range)
+    em.ins <- selection$patterns
+    posterior.range <- selection$range
 
     ## Clean up outputted object
     inds.gamma <- grep("gamma.[[:digit:]]", colnames(em.ins))
-    em.ins[,inds.gamma] <- ifelse(em.ins[,inds.gamma] == 2, "M",
-                           ifelse(em.ins[,inds.gamma] == 1, "PM",
-                           ifelse(em.ins[,inds.gamma] == 0, "NM", NA)))
+    em.ins[inds.gamma] <- lapply(em.ins[inds.gamma], function(code) {
+        c("NM", "PM", "M")[code + 1L]
+    })
     em.ins[,(max(inds.gamma)+1):ncol(em.ins)] <- round(em.ins[,(max(inds.gamma)+1):ncol(em.ins)], digits)
     if(is.null(em$varnames)){
         varnames <- paste0("gamma.", 1:max(inds.gamma))
@@ -76,4 +60,21 @@ inspectEM <- function(object, posterior.range = c(0.85, 1), digits = 3){
     
     return(out)
     
+}
+
+
+posterior_patterns <- function(em, posterior.range) {
+    if (!is.numeric(posterior.range) || !length(posterior.range) %in% 1:2 ||
+        any(!is.finite(posterior.range)) || any(posterior.range < 0 | posterior.range > 1) ||
+        is.unsorted(posterior.range)) {
+        stop("posterior.range must contain one or two ordered probabilities between 0 and 1.")
+    }
+    if (length(posterior.range) == 1L) posterior.range <- c(posterior.range, 1)
+
+    p <- as.vector(em$zeta.j)
+    rows <- which(p >= posterior.range[1] & p <= posterior.range[2])
+    rows <- rows[order(p[rows])]
+    patterns <- data.frame(em$patterns.w[rows, , drop = FALSE])
+    patterns$zeta.j <- p[rows]
+    list(patterns = patterns, range = posterior.range)
 }
