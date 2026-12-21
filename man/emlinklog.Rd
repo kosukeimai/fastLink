@@ -36,6 +36,7 @@ clean visualization of EM results in summary functions.}
 \item{p.gamma.j.m}{The probability of observing a particular agreement pattern conditional on being in the set of matches.}
 \item{p.gamma.j.u}{The probability of observing a particular agreement pattern conditional on being in the set of non-matches.}
 \item{patterns.w}{Counts of the agreement patterns observed, along with the Felligi-Sunter Weights.}
+\item{loglinear}{TRUE. This fit uses joint pattern probabilities and cannot be reused by \code{emlinkRS()}.}
 \item{iter.converge}{The number of iterations it took the EM algorithm to converge.}
 \item{nobs.a}{The number of observations in dataset A.}
 \item{nobs.b}{The number of observations in dataset B.}

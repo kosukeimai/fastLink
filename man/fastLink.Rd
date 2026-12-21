@@ -65,7 +65,8 @@ Only the EM object will be returned. Can be used when running the match on a ran
 prediction of matches. Default is FALSE.}
 
 \item{em.obj}{An EM object from a prior run of 'fastLink' or 'emlinkMARmov'. Parameter estimates will be applied to the matching patterns
-in 'dfA' and 'dfB'. If provided. 'estimate.only' is set to FALSE. Often provided when parameters have been
+in 'dfA' and 'dfB'. Use a conditionally independent fit with the same fields and comparison settings.
+Named fields are matched in training order. When supplied, 'estimate.only' is set to FALSE. Often provided when parameters have been
 estimated on a smaller sample, and the user wants to apply them to the full dataset. Default is NULL (EM will be estimated from matching patterns in 'dfA' and 'dfB').}
 
 \item{dedupe.matches}{Whether to dedupe the set of matches returned by the algorithm. Default is TRUE.}
