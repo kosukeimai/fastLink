@@ -7,7 +7,7 @@
 #' @param object The output from either \code{fastLink} or \code{emlinkMARmov}.
 #' @param posterior.range The range of posterior probabilities to display.
 #' Default is c(0.85, 1).
-#' @param digits How many digits to include in inspectEM dataframe. Default is 3.
+#' @param digits Decimal places for display. The expected match count uses unrounded probabilities.
 #'
 #' @return \code{inspectEM} returns a data frame with information
 #' about patterns around the provided threshold.
@@ -46,6 +46,7 @@ inspectEM <- function(object, posterior.range = c(0.85, 1), digits = 3){
     em.ins <- em.ins[min:max,]
 
     ## Clean up outputted object
+    num.matches <- sum(em.ins$counts * em.ins$zeta.j)
     inds.gamma <- grep("gamma.[[:digit:]]", colnames(em.ins))
     em.ins[,inds.gamma] <- ifelse(em.ins[,inds.gamma] == 2, "M",
                            ifelse(em.ins[,inds.gamma] == 1, "PM",
@@ -61,9 +62,6 @@ inspectEM <- function(object, posterior.range = c(0.85, 1), digits = 3){
     ## ------------------------
     ## Output other information
     ## ------------------------
-    ## Number of matches
-    num.matches <- sum(em.ins$counts * em.ins$zeta.j)
-
     ## Gammas
     gammaprob <- em$p.gamma.k.m
     names(gammaprob) <- varnames

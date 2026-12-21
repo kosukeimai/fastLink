@@ -12,7 +12,7 @@ inspectEM(object, posterior.range, digits)
 \item{posterior.range}{The range of posterior probabilities to display.
 Default is c(0.85, 1).}
 
-\item{digits}{How many digits to include in inspectEM dataframe. Default is 3.}
+\item{digits}{Decimal places for display. The expected match count uses unrounded probabilities.}
 }
 \value{
 \code{inspectEM} returns a data frame with information
