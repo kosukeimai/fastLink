@@ -7,7 +7,8 @@
 aggconfusion(object)
 }
 \arguments{
-\item{object}{A list of confusion tables.}
+\item{object}{A non-empty list of results from \code{confusion()}. Each
+result must contain a numeric 2 x 2 matrix named \code{confusion.table}.}
 }
 \value{
 'aggconfusion()' returns two tables - one calculating the confusion table, and another

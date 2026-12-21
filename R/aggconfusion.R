@@ -4,7 +4,8 @@
 #'
 #' @usage aggconfusion(object)
 #'
-#' @param object A list of confusion tables. 
+#' @param object A non-empty list of results from \code{confusion()}. Each
+#' result must contain a numeric 2 x 2 matrix named \code{confusion.table}.
 #'
 #' @return 'aggconfusion()' returns two tables - one calculating the confusion table, and another
 #' calculating a series of additional summary statistics.
@@ -13,12 +14,22 @@
 #'
 #' @export
 aggconfusion <- function(object) {
-  total <- Reduce("+", lapply(object, "[[", "confusion.table"), init = matrix(0, 2, 2))
+  if (!is.list(object) || !length(object)) {
+    stop("object must be a non-empty list of confusion results.")
+  }
+  tables <- lapply(object, function(block) {
+    counts <- if (is.list(block)) block[["confusion.table"]]
+    if (!is.numeric(counts) || !identical(dim(counts), c(2L, 2L))) {
+      stop("Each confusion.table must be a numeric 2 x 2 matrix.")
+    }
+    counts
+  })
+  total <- Reduce("+", tables, init = matrix(0, 2, 2))
   D <- total[1, 1]
   B <- total[1, 2]
   C <- total[2, 1]
   A <- total[2, 2]
-
+  
   t1 <- round(rbind(c(D, B), c(C, A)), 2)
   colnames(t1) <- c("'True' Matches", "'True' Non-Matches")
   rownames(t1) <- c("Declared Matches", "Declared Non-Matches")
