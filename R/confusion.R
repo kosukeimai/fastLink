@@ -7,8 +7,9 @@
 #' @param object A 'fastLink' object or list of fastLink objects. Can only be run if 'return.all = TRUE' in 'fastLink().'
 #' @param threshold The matching threshold above which a pair is a true match. Default is .85
 #'
-#' @return 'confusion()' returns two tables - one calculating the confusion table, and another
-#' calculating a series of additional summary statistics.
+#' @return A list with \code{confusion.table}, a matrix of unrounded expected
+#' counts, and \code{addition.info}, summary statistics rounded to two decimal
+#' places. Use \code{round(result$confusion.table, 2)} for display.
 #'
 #' @author Ted Enamorado <ted.enamorado@gmail.com> and Ben Fifield <benfifield@gmail.com>
 #'
@@ -82,6 +83,6 @@ confusion_summary <- function(tp, fp, fn, tn) {
     )
 
     # Preserve the two-stage rounding used by both public functions.
-    list(confusion.table = round(counts, 2),
+    list(confusion.table = counts,
          addition.info = cbind(results = round(round(metrics, 4), 2)))
 }

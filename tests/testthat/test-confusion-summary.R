@@ -17,3 +17,17 @@ test_that("confusion summaries preserve the caller's printing precision", {
     expect_equal(as.vector(combined$addition.info),
                  c(24, 80, 85.71, 80, 85.71, 14.29, 20, 83.33, 80))
 })
+
+test_that("confusion retains fractional counts through repeated aggregation", {
+    fit <- structure(list(nobs.a = 10, nobs.b = 10, posterior = c(.896, .774)),
+                     class = c("fastLink", "confusionTable"))
+    result <- confusion(fit)
+    expect_equal(unname(result$confusion.table),
+                 matrix(c(.896, .104, .008774, 8.991226), 2, byrow = TRUE))
+
+    block <- list(confusion.table = matrix(c(.896, .104, .104, .896), 2))
+    ten <- aggconfusion(rep(list(block), 10))
+    expect_equal(unname(ten$confusion.table), 10 * block$confusion.table)
+    nested <- aggconfusion(rep(list(aggconfusion(list(block))), 10))
+    expect_equal(nested, ten)
+})

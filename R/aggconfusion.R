@@ -6,8 +6,9 @@
 #'
 #' @param object A list of confusion tables. 
 #'
-#' @return 'aggconfusion()' returns two tables - one calculating the confusion table, and another
-#' calculating a series of additional summary statistics.
+#' @return A list with \code{confusion.table}, a matrix of unrounded expected
+#' counts, and \code{addition.info}, summary statistics rounded to two decimal
+#' places. Use \code{round(result$confusion.table, 2)} for display.
 #'
 #' @author Ted Enamorado <ted.enamorado@gmail.com> and Ben Fifield <benfifield@gmail.com>
 #'
