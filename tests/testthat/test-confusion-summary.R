@@ -1,13 +1,12 @@
 test_that("confusion summaries preserve the caller's printing precision", {
     old <- options(digits = 11)
     on.exit(options(old), add = TRUE)
-    fit <- structure(list(nobs.a = 10, nobs.b = 10, posterior = c(.896, .774)),
-                     class = c("fastLink", "confusionTable"))
+    fit <- pair_fit(c(.896, .774))
 
     single <- confusion(fit)
     expect_identical(getOption("digits"), 11L)
     expect_equal(as.vector(single$addition.info),
-                 c(10, 99.03, 98.86, 89.60, 99.90, 1.14, 0.97, 98.87, 94.08))
+                 c(2, 53.65, 68.48, 89.60, 22.60, 31.52, 46.35, 56.10, 67.12))
 
     options(digits = 11)
     block <- list(confusion.table = matrix(c(8, 2, 2, 12), 2))
@@ -19,11 +18,10 @@ test_that("confusion summaries preserve the caller's printing precision", {
 })
 
 test_that("confusion retains fractional counts through repeated aggregation", {
-    fit <- structure(list(nobs.a = 10, nobs.b = 10, posterior = c(.896, .774)),
-                     class = c("fastLink", "confusionTable"))
+    fit <- pair_fit(c(.896, .774))
     result <- confusion(fit)
     expect_equal(unname(result$confusion.table),
-                 matrix(c(.896, .104, .008774, 8.991226), 2, byrow = TRUE))
+                 matrix(c(.896, .104, .774, .226), 2, byrow = TRUE))
 
     block <- list(confusion.table = matrix(c(.896, .104, .104, .896), 2))
     ten <- aggconfusion(rep(list(block), 10))

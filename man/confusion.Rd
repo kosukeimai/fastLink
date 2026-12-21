@@ -4,12 +4,12 @@
 \alias{confusion}
 \title{Get confusion table for fastLink objects}
 \usage{
-confusion(object, threshold)
+confusion(object, threshold = .85)
 }
 \arguments{
 \item{object}{A 'fastLink' object or list of fastLink objects. Can only be run if 'return.all = TRUE' in 'fastLink().'}
 
-\item{threshold}{The matching threshold above which a pair is a true match. Default is .85}
+\item{threshold}{Declare a match when the model probability is at least this value.}
 }
 \value{
 A list with \code{confusion.table}, a matrix of unrounded expected
@@ -17,7 +17,19 @@ counts, and \code{addition.info}, summary statistics rounded to two decimal
 places. Use \code{round(result$confusion.table, 2)} for display.
 }
 \description{
-Calculate confusion table after running fastLink().
+Estimate classification errors for all pairs scored by fastLink().
+}
+\details{
+Each fit contributes all pairs in its two input files before deduplication
+and name reweighting. A pair with model probability \eqn{p} contributes
+\eqn{p} expected matches and \eqn{1-p} expected nonmatches. For example,
+rejecting a pair with probability 0.8 contributes 0.8 false negatives.
+The table measures the model's threshold rule. Evaluating the final
+one-to-one assignments against known links is a separate task.
+
+For a list, the function sums counts within blocks and excludes cross-block
+pairs. Supply disjoint sets of pairs. Refit older objects if deduplication
+removed their original counts. Rates with zero denominators are undefined.
 }
 \examples{
 \dontrun{
@@ -25,7 +37,7 @@ Calculate confusion table after running fastLink().
  dfA = dfA, dfB = dfB,
  varnames = c("firstname", "middlename", "lastname"),
  stringdist.match = c("firstname", "middlename", "lastname"),
- partial.match = c("firstname", "lastname", "streetname"),
+ partial.match = c("firstname", "lastname"),
  return.all = TRUE)
 
  ct <- confusion(out)
