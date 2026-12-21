@@ -5,10 +5,11 @@
 #'
 #' @usage \method{plot}{fastLink}(x, posterior.range, ...)
 #' @param x Either a \code{fastLink} or \code{fastLink.EM} object to be plotted.
-#' @param posterior.range The range of posterior probabilities to display.
+#' @param posterior.range One lower bound or two inclusive bounds in nondecreasing order.
 #' Default is c(0.85, 1).
 #' @param ... Further arguments to be passed to \code{plot.fastLink()}.
 #'
+#' @return The selected patterns, invisibly. An empty range produces a labeled blank plot.
 #' @export
 #' @method plot fastLink
 #' @importFrom plotrix staxlab
@@ -23,23 +24,13 @@ plot.fastLink <- function(x, posterior.range = c(.85, 1), ...){
         em <- x$EM
     }
 
-    if(min(posterior.range) < 0 | max(posterior.range) > 1){
-        stop("Please make sure that posterior.range is between 0 and 1.")
+    em.ins <- posterior_patterns(em, posterior.range)$patterns
+    if (!nrow(em.ins)) {
+        graphics::plot.new()
+        graphics::text(.5, .5, "No matching patterns in this probability range")
+        return(invisible(em.ins))
     }
-    if(length(posterior.range) == 1){
-        posterior.range <- c(posterior.range, 1)
-    }
-
-    em.ins <- em
-    em.ins <- data.frame(em.ins$patterns.w)
-    em.ins$zeta.j <- em$zeta.j
-    em.ins <- em.ins[order(em.ins[, "zeta.j"]), ]
     inds.gamma <- grep("gamma.[[:digit:]]", colnames(em.ins))
-
-    ## Subset to the neighborhood around threshold
-    min <- which.min(abs(em.ins$zeta.j - posterior.range[1]))
-    max <- which.min(abs(em.ins$zeta.j - posterior.range[2]))
-    em.ins <- em.ins[min:max,]
     colfunc <- colorRampPalette(c("darkred", "white"))
     cols <- colfunc(3)
     if(is.null(em$varnames)){
@@ -47,8 +38,8 @@ plot.fastLink <- function(x, posterior.range = c(.85, 1), ...){
     }else{
         varnames <- em$varnames
     }
-    ylabs <- seq(min(posterior.range), max(posterior.range), by = .05)
-    yinds <- sapply(ylabs, function(x){which.min(abs(em.ins$zeta.j - x))})
+    yinds <- round(seq(1, nrow(em.ins), length.out = min(10L, nrow(em.ins))))
+    ylabs <- em.ins$zeta.j[yinds]
 
     ## Plot polygons
     extra.x <- ceiling(length(inds.gamma)/3)
@@ -63,7 +54,7 @@ plot.fastLink <- function(x, posterior.range = c(.85, 1), ...){
          )
     staxlab(1, 1:length(inds.gamma)-.5, varnames,
             srt = 45, top.line = 0)
-    axis(2, yinds-.5, ylabs)
+    axis(2, yinds - .5, labels = signif(ylabs, 4))
     for(i in 1:nrow(em.ins)){
 
         for(j in 1:length(inds.gamma)){
@@ -83,6 +74,5 @@ plot.fastLink <- function(x, posterior.range = c(.85, 1), ...){
            pch = rep(22, 4), col = rep("black", 4),
            pt.bg = c(cols[1], cols[2], cols[3], "grey"),
            bty = "n")
-
+    invisible(em.ins)
 }
-

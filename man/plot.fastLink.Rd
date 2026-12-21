@@ -9,10 +9,13 @@
 \arguments{
 \item{x}{Either a \code{fastLink} or \code{fastLink.EM} object to be plotted.}
 
-\item{posterior.range}{The range of posterior probabilities to display.
+\item{posterior.range}{One lower bound or two inclusive bounds in nondecreasing order.
 Default is c(0.85, 1).}
 
 \item{...}{Further arguments to be passed to \code{plot.fastLink()}.}
+}
+\value{
+The selected patterns, invisibly. An empty range produces a labeled blank plot.
 }
 \description{
 \code{plot.fastLink()} plots the matching patterns of the EM object,
