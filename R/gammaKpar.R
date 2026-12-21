@@ -65,13 +65,10 @@ gammaKpar <- function(matAp, matBp, gender = FALSE, n.cores = NULL) {
     matrix.1 <- as.matrix(as.character(matAp))
     matrix.2 <- as.matrix(as.character(matBp))
 
-    matrix.1[is.na(matrix.1)] <- "1234MF"
-    matrix.2[is.na(matrix.2)] <- "9876ES"
-
     u.values.1 <- unique(matrix.1)
     u.values.2 <- unique(matrix.2)
 
-    matches <- u.values.1[u.values.1 %in% u.values.2]
+    matches <- u.values.1[!is.na(u.values.1) & u.values.1 %in% u.values.2]
 
     ht1 <- new.env(hash=TRUE)
     ht2 <- new.env(hash=TRUE)
@@ -86,7 +83,7 @@ gammaKpar <- function(matAp, matBp, gender = FALSE, n.cores = NULL) {
         on.exit(stopCluster(cl))
       }
       
-      final.list <- foreach(i = 1:length(matches.l)) %oper% {
+      final.list <- foreach(i = seq_along(matches.l)) %oper% {
         ht1 <- which(matrix.1 == matches.l[[i]]); ht2 <- which(matrix.2 == matches.l[[i]])
         list(ht1, ht2)
       }
@@ -98,8 +95,8 @@ gammaKpar <- function(matAp, matBp, gender = FALSE, n.cores = NULL) {
     }
     
     na.list <- list()
-    na.list[[1]] <- which(matrix.1 == "1234MF")
-    na.list[[2]] <- which(matrix.2 == "9876ES")
+    na.list[[1]] <- which(is.na(matrix.1))
+    na.list[[2]] <- which(is.na(matrix.2))
 
     out <- list()
     out[["matches2"]] <- final.list
