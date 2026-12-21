@@ -82,7 +82,6 @@ confusion_summary <- function(tp, fp, fn, tn) {
         "F1 Score (%)" = 2 * precision * sensitivity / (precision + sensitivity)
     )
 
-    # Preserve the two-stage rounding used by both public functions.
     list(confusion.table = counts,
-         addition.info = cbind(results = round(round(metrics, 4), 2)))
+         addition.info = cbind(results = round(metrics, 2)))
 }

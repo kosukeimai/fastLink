@@ -31,3 +31,9 @@ test_that("confusion retains fractional counts through repeated aggregation", {
     nested <- aggconfusion(rep(list(aggconfusion(list(block))), 10))
     expect_equal(nested, ten)
 })
+
+test_that("rates are rounded only once", {
+    block <- list(confusion.table = matrix(c(50, 51, 51, 50), 2))
+    rates <- aggconfusion(list(block))$addition.info
+    expect_equal(rates["Sensitivity (%)", 1], round(100 * 50 / 101, 2))
+})
