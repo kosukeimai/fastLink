@@ -13,7 +13,7 @@ gammaNUMCK2par(matAp, matBp, n.cores, cut.a)
 
 \item{n.cores}{Number of cores to parallelize over. Default is NULL.}
 
-\item{cut.a}{Lower bound for full match. Default is 1}
+\item{cut.a}{Maximum absolute difference for a full match (inclusive). Default is 1}
 }
 \value{
 \code{gammaNUMCK2par} returns a list with the indices corresponding to each

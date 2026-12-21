@@ -49,9 +49,9 @@ as varnames. Default is FALSE for all variables.}
 
 \item{jw.weight}{Parameter that describes the importance of the first characters of a string (only needed if stringdist.method = "jw"). Default is .10}
 
-\item{cut.a.num}{Lower bound for full numeric match. Default is 1}
+\item{cut.a.num}{Maximum absolute difference for a full numeric match (inclusive). Default is 1}
 
-\item{cut.p.num}{Lower bound for partial numeric match. Default is 2.5}
+\item{cut.p.num}{Maximum absolute difference for a partial numeric match (inclusive). Default is 2.5}
 }
 \value{
 \code{getPatterns()} returns a dataframe with a row for each matched pair,

@@ -24,3 +24,28 @@ test_that("missing numeric values never count as matches", {
         expect_equal(unname(counts[is.na(counts[, "gamma.1"]), "counts"]), 5)
     }
 })
+
+test_that("numeric matches agree with direct comparisons of every pair", {
+    a <- c(3, -1, 3, NA, 7, 10)
+    b <- c(NA, 1, 2, 2, 7, 10)
+    distance <- abs(outer(a, b, "-"))
+    for (partial in c(FALSE, TRUE)) {
+        if (partial) {
+            g <- gammaNUMCKpar(a, b, n.cores = 1, cut.a = 1, cut.p = 2)
+            expect_s3_class(g, "gammaNUMCKpar")
+        } else {
+            g <- gammaNUMCK2par(a, b, n.cores = 1, cut.a = 1)
+            expect_s3_class(g, "gammaNUMCK2par")
+            expect_null(g$matches1)
+        }
+        expect_identical(g$nas, list(which(is.na(a)), which(is.na(b))))
+        for (level in 1:2) {
+            observed <- matrix(0L, length(a), length(b))
+            for (pair in g[[paste0("matches", level)]]) {
+                observed[pair[[1]], pair[[2]]] <- observed[pair[[1]], pair[[2]]] + 1L
+            }
+            expected <- if (level == 2) distance <= 1 else partial & distance > 1 & distance <= 2
+            expect_equal(observed, 1L * (!is.na(distance) & expected))
+        }
+    }
+})
