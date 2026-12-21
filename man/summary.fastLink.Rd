@@ -30,6 +30,7 @@ estimated matches from a fastLink() object.
 For ordinary fits and aggregates without geographic weighting, the false
 discovery and false negative rates use the model probabilities of all
 pairs before deduplication and name reweighting. Match counts and match
-rates retain their record-based definitions. Geographic summaries use
+rates for deduplicated fits use only retained links at each threshold.
+Lowering a summary threshold cannot recover discarded links. Geographic summaries use
 their own within- and across-geography weighting rules.
 }

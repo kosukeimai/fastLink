@@ -7,15 +7,16 @@ summarize.em <- function(x, thresholds, pairwise = TRUE){
     n2 <- x$nobs.b
     count <- min(n1, n2)
 
-    # Keep record-based match totals and the geographic weighting scheme.
-    # Ordinary error rates use all pairs scored before deduplication.
-    counts <- if (pairwise) model_counts(em.out, n1, n2) else EM$counts
+    retained <- x$retained.counts
+    if (is.null(retained)) retained <- EM$counts
+    # Geographic weighting uses record totals. Ordinary error rates use all pairs.
+    counts <- if (pairwise) model_counts(em.out, n1, n2) else retained
     tmc <- tpc <- fpc <- fnc <- declared <- numeric(length(thresholds))
     for (i in seq_along(thresholds)) {
         cells <- expected_cells(p, counts, thresholds[i])
         selected <- p >= thresholds[i]
-        tmc[i] <- sum(EM$counts[selected] * p[selected])
-        tpc[i] <- min(sum(EM$counts[selected]), count)
+        tmc[i] <- sum(retained[selected] * p[selected])
+        tpc[i] <- min(sum(retained[selected]), count)
         fpc[i] <- cells["fp"]
         fnc[i] <- cells["fn"]
         declared[i] <- if (pairwise) sum(counts[selected]) else tpc[i]
@@ -28,7 +29,7 @@ summarize.em <- function(x, thresholds, pairwise = TRUE){
     if(length(exact.match.ind) == 0){
         exact.matches <- 0
     }else{
-        exact.matches <- EM$counts[exact.match.ind]
+        exact.matches <- retained[exact.match.ind]
     }
     
     out <- data.frame(t(c(count, tmc, tpc, fpc, fnc, declared, exp.match, exact.matches, n1, n2)))
@@ -135,7 +136,8 @@ summarize.agg <- function(x, num.comparisons, weighted){
 #' @details For ordinary fits and aggregates without geographic weighting, the false
 #' discovery and false negative rates use the model probabilities of all
 #' pairs before deduplication and name reweighting. Match counts and match
-#' rates retain their record-based definitions. Geographic summaries use
+#' rates for deduplicated fits use only retained links at each threshold.
+#' Lowering a summary threshold cannot recover discarded links. Geographic summaries use
 #' their own within- and across-geography weighting rules.
 #'
 #' @usage \method{summary}{fastLink}(object, num.comparisons = 1,

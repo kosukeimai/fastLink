@@ -27,7 +27,8 @@ problem. Default is false.}
 \code{dedupeMatches()} returns a list containing the following elements:
 \item{matchesA}{A deduped version of matchesA}
 \item{matchesB}{A deduped version of matchesB}
-\item{EM}{A deduped version of the EM object}
+\item{EM}{The unchanged EM object.}
+\item{retained.counts}{Number of retained links per row of \code{EM$patterns.w}, including zeros.}
 }
 \description{
 Dedupe matched dataframes.

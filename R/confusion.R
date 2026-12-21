@@ -57,8 +57,7 @@ confusion <- function(object, threshold = .85) {
 }
 
 model_counts <- function(em, n.a, n.b) {
-    counts <- em$pair.counts
-    if (is.null(counts)) counts <- em$patterns.w[, "counts"]
+    counts <- em$patterns.w[, "counts"]
     if (!length(counts) || length(counts) != length(em$zeta.j) ||
         any(!is.finite(counts) | counts < 0) ||
         sum(counts) != as.double(n.a) * n.b) {
