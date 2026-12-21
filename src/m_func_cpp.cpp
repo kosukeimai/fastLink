@@ -3,6 +3,8 @@
 
 #include <RcppArmadillo.h>
 #include <RcppEigen.h>
+#include <algorithm>
+#include <unordered_map>
 
 #ifdef _OPENMP
 #include <omp.h>
@@ -238,33 +240,31 @@ std::vector<arma::vec> m_func(const std::vector< std::vector<arma::mat> > matche
   std::vector<arma::vec> nz_out(2);
   if(matchesLink == false){
 
-    // Create table by iterating through
-    arma::vec nz(sp.nonZeros());
-    int counter = 0;
-    for(i = 0; i < sp.outerSize(); i++){
-      for(InIt it(sp,i); it; ++it){
-	nz[counter] = it.value();
-	counter++;
+    // Count stored pairs once per slice, without rescanning them for each pattern.
+    std::unordered_map<double, arma::uword> frequencies;
+    for (i = 0; i < sp.outerSize(); ++i) {
+      for (InIt it(sp, i); it; ++it) {
+        ++frequencies[it.value()];
       }
     }
-    
-    // Get unique values and create table
-    arma::vec nz_unique = unique(nz);
-    arma::vec nz_unique_counts(nz_unique.n_elem);
-    arma::uvec nz_unique_i;
-    for(i = 0; i < nz_unique_counts.n_elem; i++){
-      nz_unique_i = find(nz == nz_unique(i));
-      nz_unique_counts(i) = nz_unique_i.n_elem;
-    }
-    int num_zeros = lims(0)*lims(1) - sum(nz_unique_counts);
 
-    // Add zeros, create nz_out
-    nz_unique.resize(nz_unique.n_elem + 1);
-    nz_unique_counts.resize(nz_unique_counts.n_elem + 1);
-    nz_unique_counts(nz_unique_counts.n_elem-1) = num_zeros;
-    nz_out[0] = nz_unique;
-    nz_out[1] = nz_unique_counts;
-    
+    // Keep the original order: sorted nonzero IDs followed by implicit zeros.
+    const arma::uword n = frequencies.size();
+    arma::vec& ids = nz_out[0];
+    arma::vec& counts = nz_out[1];
+    ids.set_size(n + 1);
+    counts.set_size(n + 1);
+    arma::uword j = 0;
+    for (const auto& entry : frequencies) {
+      ids[j++] = entry.first;
+    }
+    std::sort(ids.begin(), ids.begin() + n);
+    for (j = 0; j < n; ++j) {
+      counts[j] = frequencies.at(ids[j]);
+    }
+    ids[n] = 0;
+    counts[n] = lims(0) * lims(1) - sp.nonZeros();
+
   }else{
 
     // Find elements of sp that are in listid, replace with 9999
