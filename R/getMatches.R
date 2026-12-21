@@ -48,16 +48,10 @@ getMatches <- function(dfA, dfB, fl.out, threshold.match = 0.85, combine.dfs = T
 
     ## Depending on class
     if(inherits(fl.out, "matchesLink")){
-        dfA.match <- dfA[fl.out$inds.a,]
-        dfB.match <- dfB[fl.out$inds.b,]
+        dfA.match <- dfA[fl.out$inds.a, , drop = FALSE]
+        dfB.match <- dfB[fl.out$inds.b, , drop = FALSE]
         if(combine.dfs){
-            names.dfB <- names(dfB.match)[!(names(dfB.match) %in% names(dfA.match))]
-            if(length(names.dfB) > 0){
-                df.match <- cbind(dfA.match, dfB.match[,names.dfB])
-            }else{
-                df.match <- dfA.match
-            }
-            out <- df.match
+            out <- combine_matches(dfA.match, dfB.match)
         }else{
             out <- list(dfA.match = dfA.match, dfB.match = dfB.match)
         }
@@ -101,15 +95,10 @@ getMatches <- function(dfA, dfB, fl.out, threshold.match = 0.85, combine.dfs = T
         
         
     }else{
-        dfA.match <- dfA[fl.out$matches$inds.a,]
-        dfB.match <- dfB[fl.out$matches$inds.b,]
+        dfA.match <- dfA[fl.out$matches$inds.a, , drop = FALSE]
+        dfB.match <- dfB[fl.out$matches$inds.b, , drop = FALSE]
         if(combine.dfs){
-            names.dfB <- names(dfB.match)[!(names(dfB.match) %in% names(dfA.match))]
-            if(length(names.dfB) > 0){
-                df.match <- cbind(dfA.match, dfB.match[,names.dfB])
-            }else{
-                df.match <- dfA.match
-            }
+            df.match <- combine_matches(dfA.match, dfB.match)
             df.match <- cbind(df.match, fl.out$patterns)
             if("posterior" %in% names(fl.out)){
                 df.match$posterior <- fl.out$posterior
@@ -133,3 +122,6 @@ getMatches <- function(dfA, dfB, fl.out, threshold.match = 0.85, combine.dfs = T
     
 }
 
+combine_matches <- function(a, b) {
+    cbind(a, b[!names(b) %in% names(a)])
+}
