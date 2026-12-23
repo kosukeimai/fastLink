@@ -70,6 +70,8 @@
 #' \item{EM}{A list with the output of the EM algorithm, which contains the exact matching
 #' patterns and the associated posterior probabilities of a match for each matching pattern.}
 #' \item{patterns}{A matrix with the observed matching patterns for each successfully matched pair.}
+#' \item{retained.counts}{When deduplicating, the number of returned links per row of
+#' \code{EM$patterns.w}. The original comparison counts remain in the EM object.}
 #' \item{nobs.a}{The number of observations in dataset A.}
 #' \item{nobs.b}{The number of observations in dataset B.}
 #' \item{zeta.name}{If reweighting by name, the posterior probability of a match for each match in dataset A and B.}
@@ -406,7 +408,6 @@ fastLink <- function(dfA, dfB, varnames,
                                      EM = resultsEM, matchesLink = matches, patterns = patterns,
                                      linprog = linprog.dedupe)
             matches <- ddm.out$matchesLink
-            resultsEM <- ddm.out$EM
             end <- Sys.time()
             if(verbose){
                 cat("Deduping the estimated matches took", round(difftime(end, start, units = "mins"), 2), "minutes.\n\n")
@@ -458,6 +459,13 @@ fastLink <- function(dfA, dfB, varnames,
         out[["matches"]] <- matches
         out[["EM"]] <- resultsEM
         out[["patterns"]] <- patterns
+        if (dedupe.matches) {
+            out$retained.counts <- if (length(matches$inds.a)) {
+                ddm.out$retained.counts
+            } else {
+                integer(nrow(resultsEM$patterns.w))
+            }
+        }
         if(dedupe.matches & length(matches$inds.a) > 0){
             out[["posterior"]] <- ddm.out$max.zeta
         }else if(length(matches$inds.a) > 0){

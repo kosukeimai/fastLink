@@ -17,12 +17,12 @@
 #' @return \code{dedupeMatches()} returns a list containing the following elements:
 #' \item{matchesA}{A deduped version of matchesA}
 #' \item{matchesB}{A deduped version of matchesB}
-#' \item{EM}{A deduped version of the EM object}
+#' \item{EM}{The unchanged EM object.}
+#' \item{retained.counts}{Number of retained links per row of \code{EM$patterns.w}, including zeros.}
 #' 
 #' @author Ted Enamorado <ted.enamorado@gmail.com> and Ben Fifield <benfifield@gmail.com>
 #' @export
 #' @importFrom adagio assignment
-#' @importFrom dplyr group_by summarise n "%>%"
 #' @importFrom stringdist stringdist
 #' @importFrom stats runif
 dedupeMatches <- function(matchesA, matchesB, EM, matchesLink,
@@ -50,6 +50,8 @@ dedupeMatches <- function(matchesA, matchesB, EM, matchesLink,
     ## Convert EM object to data frame
     ## -------------------------------
     emdf <- as.data.frame(EM$patterns.w)
+    id <- utils::tail(make.unique(c(names(matchesA), names(matchesB), ".pattern.id")), 1)
+    emdf[[id]] <- seq_len(nrow(emdf))
     emdf$zeta.j <- c(EM$zeta.j)
 
     ## ---------------------
@@ -198,24 +200,6 @@ dedupeMatches <- function(matchesA, matchesB, EM, matchesLink,
 
     }
 
-    ## -----------------
-    ## Correct EM object
-    ## -----------------
-    counts <- eval(parse(
-        text = paste0("data.frame(matchesA %>% group_by(",
-                      paste(namevec, collapse = ", "),
-                      ") %>% summarise(counts = n()))"))
-        )
-    patterns <- as.data.frame(EM$patterns.w)
-    patterns$rownum <- 1:nrow(patterns)
-    patterns <- merge(patterns, counts, by = namevec, all.x = TRUE)
-    patterns$counts.x <- ifelse(!is.na(patterns$counts.y), patterns$counts.y,
-                                patterns$counts.x)
-    patterns <- patterns[order(patterns$rownum),]
-    patterns$counts.y <- NULL; patterns$rownum <- NULL
-    names(patterns) <- c(namevec, "counts", "weights", "p.gamma.j.m", "p.gamma.j.u")
-    EM$patterns.w <- as.matrix(patterns)
-
     ## --------------------------
     ## Correct matchesLink object
     ## --------------------------
@@ -229,13 +213,14 @@ dedupeMatches <- function(matchesA, matchesB, EM, matchesLink,
     ## --------------------------
     ## Correct dataframes objects
     ## --------------------------
+    retained <- tabulate(matchesA[[id]], nbins = nrow(emdf))
     matchesA <- subset(matchesA, select = colnames.df.a)
     matchesB <- subset(matchesB, select = colnames.df.b)
 
     ## Return deduped object
     out <- list(matchesA = matchesA, matchesB = matchesB,
                 EM = EM, matchesLink = matchesLink,
-                max.zeta = max.zeta)
+                max.zeta = max.zeta, retained.counts = retained)
     return(out)
 
 }

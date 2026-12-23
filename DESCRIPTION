@@ -28,7 +28,6 @@ Imports:
     stringi,
     Rcpp (>= 0.12.7),
     adagio,
-    dplyr,
     plotrix,
     grDevices,
     graphics,

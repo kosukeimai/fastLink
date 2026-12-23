@@ -12,7 +12,7 @@ thresholds = c(.95, .85, .75), weighted = TRUE, digits = 3, ...)
 to be aggregated together produced  by `aggregateEM`.}
 
 \item{num.comparisons}{The number of comparisons attempted for each observation in the across-geography match step.
-A correction factor to avoid multiple-counting. Default is NULL}
+A correction factor to avoid multiple-counting. Default is 1.}
 
 \item{thresholds}{A vector of posterior probabilities to calculate the summary statistics.}
 
@@ -25,4 +25,14 @@ A correction factor to avoid multiple-counting. Default is NULL}
 \description{
 \code{summary.fastLink()} calculates and outputs FDR, FNR, match counts, and match rates for
 estimated matches from a fastLink() object.
+}
+\details{
+Error rates describe the threshold rule on all scored pairs before
+deduplication and name reweighting. Match counts use retained links after
+deduplication. Otherwise the count is capped at the smaller file size.
+For geographic summaries, pooled false discoveries use all declared
+pairs. Pooled false negative rates divide both missed and expected
+matches across areas by num.comparisons before adding the corresponding
+within-area counts. With weighted = TRUE, each area contributes to the
+pooled rate. Otherwise each area uses its own denominator.
 }

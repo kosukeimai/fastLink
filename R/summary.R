@@ -1,48 +1,39 @@
 summarize.em <- function(x, thresholds){
 
-    if("fastLink.EM" %in% class(x)){
-        em.out <- x
-        EM <- data.frame(em.out$patterns.w)
-        EM$zeta.j <- em.out$zeta.j
-        EM <- EM[order(EM[, "weights"]), ]
-        n1 <- em.out$nobs.a; n2 <- em.out$nobs.b
-    }else{
-        em.out <- x$EM
-        EM <- data.frame(em.out$patterns.w)
-        EM$zeta.j <- em.out$zeta.j
-        EM <- EM[order(EM[, "weights"]), ]
-        n1 <- x$nobs.a; n2 <- x$nobs.b
-    }
-
+    em.out <- if (inherits(x, "fastLink.EM")) x else x$EM
+    EM <- data.frame(em.out$patterns.w)
+    p <- em.out$zeta.j
+    n1 <- x$nobs.a
+    n2 <- x$nobs.b
     count <- min(n1, n2)
-    
-    ## Containers for thresholds
-    tmc <- rep(NA, length(thresholds))
-    tpc <- rep(NA, length(thresholds))
-    fpc <- rep(NA, length(thresholds))
-    fnc <- rep(NA, length(thresholds))
-    for(i in 1:length(thresholds)){
-        tmc[i] <- sum(EM$counts[EM$zeta.j >= thresholds[i]] * EM$zeta.j[EM$zeta.j >= thresholds[i]])
-        tpc[i] <- min(sum(EM$counts[EM$zeta.j >= thresholds[i]]), min(n1, n2))
-        fpc[i] <- sum(EM$counts[EM$zeta.j >= thresholds[i]] * (1 - EM$zeta.j[EM$zeta.j >= thresholds[i]]))
-        fnc[i] <- sum(EM$counts[EM$zeta.j < thresholds[i]] * (EM$zeta.j[EM$zeta.j < thresholds[i]]))
-    }
 
-    ## Expected match rate
-    exp.match <- sum(EM$counts * EM$zeta.j)
+    retained <- x$retained.counts
+    if (is.null(retained)) retained <- EM$counts
+    counts <- model_counts(em.out, n1, n2)
+    tmc <- tpc <- fpc <- fnc <- declared <- numeric(length(thresholds))
+    for (i in seq_along(thresholds)) {
+        cells <- expected_cells(p, counts, thresholds[i])
+        selected <- p >= thresholds[i]
+        tmc[i] <- sum(retained[selected] * p[selected])
+        tpc[i] <- min(sum(retained[selected]), count)
+        fpc[i] <- cells["fp"]
+        fnc[i] <- cells["fn"]
+        declared[i] <- sum(counts[selected])
+    }
+    exp.match <- sum(counts * p)
 
     ## Expected number of exact matches
     gamma.ind <- grep("gamma.[[:digit:]]", names(EM))
-    exact.match.ind <- which(rowSums(EM[,gamma.ind]) == length(gamma.ind)*2)
+    exact.match.ind <- which(rowSums(EM[, gamma.ind, drop = FALSE]) == length(gamma.ind)*2)
     if(length(exact.match.ind) == 0){
         exact.matches <- 0
     }else{
-        exact.matches <- EM$counts[exact.match.ind]
+        exact.matches <- retained[exact.match.ind]
     }
     
-    out <- data.frame(t(c(count, tmc, tpc, fpc, fnc, exp.match, exact.matches, n1, n2)))
+    out <- data.frame(t(c(count, tmc, tpc, fpc, fnc, declared, exp.match, exact.matches, n1, n2)))
     names(out) <- c("count", paste0("tmc.", thresholds*100), paste0("tpc.", thresholds*100), paste0("fpc.", thresholds*100),  
-                    paste0("fnc.", thresholds*100),  "exp.match", "exact.matches", "nobs.a", "nobs.b")
+                    paste0("fnc.", thresholds*100), paste0("declared.", thresholds*100), "exp.match", "exact.matches", "nobs.a", "nobs.b")
 
     return(out)
     
@@ -63,7 +54,7 @@ summarize.agg <- function(x, num.comparisons, weighted){
         matchcount <- cbind(matchcount, matchcount.E)
         colnames(matchcount) <- c(names(y)[grep("tpc.", names(y))], "matchcount.E")
         ## FDR
-        fdr <- 100 * (y[,grep("fpc.", names(y))]) * 1 / (y[,grep("tpc.", names(y))])
+        fdr <- 100 * (y[,grep("fpc.", names(y))]) / y[,grep("declared.", names(y))]
         names(fdr) <- names(y)[grep("fpc.", names(y))]
         ## FNR
         fnr <- 100 * (y[,grep("fnc.", names(y))]) / y$exp.match ## min(y$nobs.a, y$nobs.b)
@@ -88,14 +79,21 @@ summarize.agg <- function(x, num.comparisons, weighted){
         colnames(matches) <- c(names(x$within)[grep("tmc.", names(x$within))], "matches.E")
         ## Match count
         matchcount <- out$within$matchcount + out$across$matchcount
-        ## FDR
-        fdr <- 100 * (x$within[,grep("fpc.", names(x$across))] + x$across[,grep("fpc.", names(x$across))]) /
-            (x$within[,grep("tpc.", names(x$within))] + x$across[,grep("tpc.", names(x$across))])
-        names(fdr) <- names(x$within)[grep("fpc.", names(x$within))]
-        ## FNR
-        fnr <- 100 * (x$within[,grep("fnc.", names(x$across))] + (x$across[,grep("fnc.", names(x$across))] / num.comparisons)) /
-            x$within$exp.match ## min(x$within$nobs.a, x$within$nobs.b)
-        names(fnr) <- names(x$within)[grep("fnc.", names(x$within))]
+        if (!is.numeric(num.comparisons) || length(num.comparisons) != 1L ||
+            !is.finite(num.comparisons) || num.comparisons < 1) {
+            stop("num.comparisons must be a finite number of at least one")
+        }
+        # Weight both sides of the missed-match fraction on the same scale.
+        declared <- x$within[, grep("^declared[.]", names(x$within))] +
+            x$across[, grep("^declared[.]", names(x$across))]
+        expected <- x$within$exp.match + x$across$exp.match / num.comparisons
+        fdr.w <- 100 * x$within[, grep("^fpc[.]", names(x$within))] / declared
+        fdr.a <- 100 * x$across[, grep("^fpc[.]", names(x$across))] / declared
+        fnr.w <- 100 * x$within[, grep("^fnc[.]", names(x$within))] / expected
+        fnr.a <- 100 * x$across[, grep("^fnc[.]", names(x$across))] /
+            num.comparisons / expected
+        fdr <- fdr.w + fdr.a
+        fnr <- fnr.w + fnr.a
         ## Return object
         out[["pooled"]] <- list(fdr = fdr, fnr = fnr, matches = matches, matchcount = matchcount)
         ## ------
@@ -111,23 +109,9 @@ summarize.agg <- function(x, num.comparisons, weighted){
                 min(x$within$nobs.a, x$within$nobs.b)
             wm.E <- 100 * (x$across$exact.matches) / min(x$within$nobs.a, x$within$nobs.b)
             out$across$matches <- cbind(wm, wm.E)
-            ## Across and within-unit FDR
-            fdr.a <- 100 * (x$across[, grep("fpc.", names(x$across))]) / 
-                (x$across[,grep("tmc.", names(x$across))] + x$within[, grep("tmc.", names(x$within))])
-            names(fdr.a) <- names(x$across)[grep("fd.", names(x$across))]
             out$across$fdr <- fdr.a
-            fdr.w <- 100 * (x$within[, grep("fpc.", names(x$within))]) / 
-                (x$across[,grep("tpc.", names(x$across))] + x$within[, grep("tpc.", names(x$within))])
-            names(fdr.w) <- names(x$within)[grep("fd.", names(x$within))]
             out$within$fdr <- fdr.w
-            ## Across and within-unit FNR
-            fnr.a <- 100 * (x$across[,grep("fnc.", names(x$across))] / num.comparisons) /
-                x$within$exp.match ## min(x$within$nobs.a, x$within$nobs.b)
-            names(fnr.a) <- names(x$across)[grep("fnc.", names(x$across))]
             out$across$fnr <- fnr.a
-            fnr.w <- 100 * (x$within[,grep("fnc.", names(x$across))]) /
-                x$within$exp.match ## min(x$within$nobs.a, x$within$nobs.b)
-            names(fnr.w) <- names(x$within)[grep("fnc.", names(x$within))]
             out$within$fnr <- fnr.w
         }
     }
@@ -141,12 +125,21 @@ summarize.agg <- function(x, num.comparisons, weighted){
 #' \code{summary.fastLink()} calculates and outputs FDR, FNR, match counts, and match rates for
 #' estimated matches from a fastLink() object.
 #'
+#' @details Error rates describe the threshold rule on all scored pairs before
+#' deduplication and name reweighting. Match counts use retained links after
+#' deduplication. Otherwise the count is capped at the smaller file size.
+#' For geographic summaries, pooled false discoveries use all declared
+#' pairs. Pooled false negative rates divide both missed and expected
+#' matches across areas by num.comparisons before adding the corresponding
+#' within-area counts. With weighted = TRUE, each area contributes to the
+#' pooled rate. Otherwise each area uses its own denominator.
+#'
 #' @usage \method{summary}{fastLink}(object, num.comparisons = 1,
 #' thresholds = c(.95, .85, .75), weighted = TRUE, digits = 3, ...)
 #' @param object Either a single `fastLink` or `fastLink.EM` object, or a list of `fastLink` or `fastLink.EM` objects
 #' to be aggregated together produced  by `aggregateEM`.
 #' @param num.comparisons The number of comparisons attempted for each observation in the across-geography match step.
-#' A correction factor to avoid multiple-counting. Default is NULL
+#' A correction factor to avoid multiple-counting. Default is 1.
 #' @param thresholds A vector of posterior probabilities to calculate the summary statistics.
 #' @param weighted Whether to weight the cross-geography matches on FDR and FNR.
 #' @param digits How many digits to include in summary object. Default is 3.
@@ -170,8 +163,8 @@ summary.fastLink <- function(object, num.comparisons = 1, thresholds = c(.95, .8
         out.agg <- summarize.agg(out, num.comparisons = num.comparisons, weighted = weighted)
     }else if("fastLink.agg" %in% class(object) & "across.geo" %in% names(object)){
         ## Extract and calculate counts
-        out.w <- as.data.frame(do.call(rbind, lapply(object[["within.geo"]], function(x){summarize.em(x, thresholds = thresholds)})))
-        out.a <- as.data.frame(do.call(rbind, lapply(object[["across.geo"]], function(x){summarize.em(x, thresholds = thresholds)})))
+        out.w <- as.data.frame(do.call(rbind, lapply(object[["within.geo"]], summarize.em, thresholds = thresholds)))
+        out.a <- as.data.frame(do.call(rbind, lapply(object[["across.geo"]], summarize.em, thresholds = thresholds)))
         out <- list(within = data.frame(t(colSums(out.w))), across = data.frame(t(colSums(out.a))))
         out.agg <- summarize.agg(out, num.comparisons = num.comparisons, weighted = weighted)
     }else if("fastLink" %in% class(object) | "fastLink.EM" %in% class(object)){

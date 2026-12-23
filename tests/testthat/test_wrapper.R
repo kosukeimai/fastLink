@@ -26,7 +26,7 @@ test_that("fastLink() gives correct results on sample data.", {
     ## Test output
     expect_equivalent(
         as.vector(round(ct_out$confusion.table, 2)),
-        round(c(50.0, 0.3, 0.0, 299.7), 2),
+        c(50, 0, 0, nrow(dfA) * nrow(dfB) - 50),
         label = "We get the right baseline results from fastLink()."
     )
 

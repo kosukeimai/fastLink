@@ -7,11 +7,13 @@
 aggconfusion(object)
 }
 \arguments{
-\item{object}{A list of confusion tables.}
+\item{object}{A non-empty list of results from \code{confusion()}. Each
+result must contain a numeric 2 x 2 matrix named \code{confusion.table}.}
 }
 \value{
-'aggconfusion()' returns two tables - one calculating the confusion table, and another
-calculating a series of additional summary statistics.
+A list with \code{confusion.table}, a matrix of unrounded expected
+counts, and \code{addition.info}, summary statistics rounded to two decimal
+places. Use \code{round(result$confusion.table, 2)} for display.
 }
 \description{
 Aggregate confusion tables from separate runs of fastLink() (UNDER DEVELOPMENT)

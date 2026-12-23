@@ -1,14 +1,26 @@
 #' Get confusion table for fastLink objects
 #'
-#' Calculate confusion table after running fastLink().
+#' Estimate classification errors for all pairs scored by fastLink().
 #'
-#' @usage confusion(object, threshold)
+#' @usage confusion(object, threshold = .85)
 #'
 #' @param object A 'fastLink' object or list of fastLink objects. Can only be run if 'return.all = TRUE' in 'fastLink().'
-#' @param threshold The matching threshold above which a pair is a true match. Default is .85
+#' @param threshold Declare a match when the model probability is at least this value.
 #'
-#' @return 'confusion()' returns two tables - one calculating the confusion table, and another
-#' calculating a series of additional summary statistics.
+#' @details Each fit contributes all pairs in its two input files before deduplication
+#' and name reweighting. A pair with model probability \eqn{p} contributes
+#' \eqn{p} expected matches and \eqn{1-p} expected nonmatches. For example,
+#' rejecting a pair with probability 0.8 contributes 0.8 false negatives.
+#' The table measures the model's threshold rule. Evaluating the final
+#' one-to-one assignments against known links is a separate task.
+#'
+#' For a list, the function sums counts within blocks and excludes cross-block
+#' pairs. Supply disjoint sets of pairs. Refit older objects if deduplication
+#' removed their original counts. Rates with zero denominators are undefined.
+#'
+#' @return A list with \code{confusion.table}, a matrix of unrounded expected
+#' counts, and \code{addition.info}, summary statistics rounded to two decimal
+#' places. Use \code{round(result$confusion.table, 2)} for display.
 #'
 #' @author Ted Enamorado <ted.enamorado@gmail.com> and Ben Fifield <benfifield@gmail.com>
 #'
@@ -18,7 +30,7 @@
 #'  dfA = dfA, dfB = dfB,
 #'  varnames = c("firstname", "middlename", "lastname"),
 #'  stringdist.match = c("firstname", "middlename", "lastname"),
-#'  partial.match = c("firstname", "lastname", "streetname"),
+#'  partial.match = c("firstname", "lastname"),
 #'  return.all = TRUE)
 #'
 #'  ct <- confusion(out)
@@ -27,66 +39,64 @@
 #' @export
 confusion <- function(object, threshold = .85) {
 
-    ## Check classes
-    if(inherits(object, "list")){
-        classcheck_list <- unlist(lapply(object, function(x){inherits(x, "confusionTable")}))
-        if(sum(classcheck_list) < length(classcheck_list)){
-            stop("You can only run 'confusion()' if every fastLink object was run with 'return.all = TRUE' in 'fastLink()'.")
-        }
-    }else if(!inherits(object, "confusionTable")){
-        stop("You can only run 'confusion()' if 'return.all = TRUE' in 'fastLink()'.")
+    if (!is.numeric(threshold) || length(threshold) != 1L ||
+        !is.finite(threshold) || threshold < 0 || threshold > 1) {
+        stop("threshold must be one probability between 0 and 1.")
+    }
+    if (inherits(object, "confusionTable")) object <- list(object)
+    if (!is.list(object) || !length(object) ||
+        !all(vapply(object, inherits, logical(1), "confusionTable"))) {
+        stop("Every object must be a fastLink fit with return.all = TRUE.")
     }
 
-    ## Format things
-    if(inherits(object, "list")){
-        nobs.a <- sum(unlist(lapply(object, "[[", "nobs.a")))
-        nobs.b <- sum(unlist(lapply(object, "[[", "nobs.b")))
-        posterior <- unlist(lapply(object, "[[", "posterior"))
-    }else{
-        nobs.a <- object$nobs.a
-        nobs.b <- object$nobs.b
-        posterior <- object$posterior
+    cells <- lapply(object, function(fit) {
+        counts <- model_counts(fit$EM, fit$nobs.a, fit$nobs.b)
+        expected_cells(fit$EM$zeta.j, counts, threshold)
+    })
+    do.call(confusion_summary, as.list(Reduce("+", cells)))
+}
+
+model_counts <- function(em, n.a, n.b) {
+    counts <- em$patterns.w[, "counts"]
+    if (!length(counts) || length(counts) != length(em$zeta.j) ||
+        any(!is.finite(counts) | counts < 0) ||
+        sum(counts) != as.double(n.a) * n.b) {
+        stop("Incomplete model pair counts. Refit with fastLink().")
     }
+    counts
+}
 
-    ## TM
-    D <- sum(posterior * ifelse(posterior >= threshold, 1, 0))
-    ## FP
-    B <- sum(ifelse(posterior >= threshold, 1, 0)) - D
-    ## TNM
-    A.1 <- sum((1 - posterior) * ifelse(posterior < threshold, 1, 0))
-    A <- A.1 + (min(nobs.a, nobs.b) - D - B - A.1) * (1 - 0.001)
-    ## FN
-    C <- (min(nobs.a, nobs.b) - D - B) - A
-    
-    t1 <- round(rbind(c(D, B), c(C, A)), 2)
-    colnames(t1) <- c("'True' Matches", "'True' Non-Matches")
-    rownames(t1) <- c("Declared Matches", "Declared Non-Matches")
-    
-    N    = A + B + C + D
-    sens = 100 * D/(C + D)
-    spec = 100 * A/(A + B)
-    ppv  = 100 * D/(B + D)
-    npv  = 100 * A/(A + C)
-    fpr  = 100 * B/(A + B)
-    fnr  = 100 * C/(C + D)
-    acc  = 100 * (A + D)/N
-    f1 = (2 * ppv * sens) / (ppv + sens)
+expected_cells <- function(p, counts, threshold) {
+    if (any(!is.finite(p) | p < 0 | p > 1)) {
+        stop("Model probabilities must be finite and between 0 and 1.")
+    }
+    accept <- p >= threshold
+    c(tp = sum(counts[accept] * p[accept]),
+      fp = sum(counts[accept] * (1 - p[accept])),
+      fn = sum(counts[!accept] * p[!accept]),
+      tn = sum(counts[!accept] * (1 - p[!accept])))
+}
 
-    t2 <- round(as.matrix(c(N, sens, spec, ppv, npv, fpr, fnr, acc, f1)), digits = 4)
+confusion_summary <- function(tp, fp, fn, tn) {
+    counts <- rbind(c(tp, fp), c(fn, tn))
+    colnames(counts) <- c("'True' Matches", "'True' Non-Matches")
+    rownames(counts) <- c("Declared Matches", "Declared Non-Matches")
 
-    rownames(t2) <- c("Max Number of Obs to be Matched", 
-                      "Sensitivity (%)",
-                      "Specificity (%)",
-                      "Positive Predicted Value (%)",
-                      "Negative Predicted Value (%)",
-                      "False Positive Rate (%)",
-                      "False Negative Rate (%)",
-                      "Correctly Classified (%)",
-                      "F1 Score (%)")
-    colnames(t2) <- "results"
-    results <- list()				 
-    results$confusion.table <- t1
-    options(digits = 6)
-    results$addition.info <- round(t2, digits = 2)
-    return(results)
+    n <- tn + fp + fn + tp
+    sensitivity <- 100 * tp / (fn + tp)
+    precision <- 100 * tp / (fp + tp)
+    metrics <- c(
+        "Number of Pairs" = n,
+        "Sensitivity (%)" = sensitivity,
+        "Specificity (%)" = 100 * tn / (tn + fp),
+        "Positive Predicted Value (%)" = precision,
+        "Negative Predicted Value (%)" = 100 * tn / (tn + fn),
+        "False Positive Rate (%)" = 100 * fp / (tn + fp),
+        "False Negative Rate (%)" = 100 * fn / (fn + tp),
+        "Correctly Classified (%)" = 100 * (tn + tp) / n,
+        "F1 Score (%)" = 200 * tp / (2 * tp + fp + fn)
+    )
+
+    list(confusion.table = counts,
+         addition.info = cbind(results = round(metrics, 2)))
 }
