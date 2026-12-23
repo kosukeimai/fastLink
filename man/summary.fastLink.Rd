@@ -12,7 +12,7 @@ thresholds = c(.95, .85, .75), weighted = TRUE, digits = 3, ...)
 to be aggregated together produced  by `aggregateEM`.}
 
 \item{num.comparisons}{The number of comparisons attempted for each observation in the across-geography match step.
-A correction factor to avoid multiple-counting. Default is NULL}
+A correction factor to avoid multiple-counting. Default is 1.}
 
 \item{thresholds}{A vector of posterior probabilities to calculate the summary statistics.}
 

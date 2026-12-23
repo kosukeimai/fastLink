@@ -139,7 +139,7 @@ summarize.agg <- function(x, num.comparisons, weighted){
 #' @param object Either a single `fastLink` or `fastLink.EM` object, or a list of `fastLink` or `fastLink.EM` objects
 #' to be aggregated together produced  by `aggregateEM`.
 #' @param num.comparisons The number of comparisons attempted for each observation in the across-geography match step.
-#' A correction factor to avoid multiple-counting. Default is NULL
+#' A correction factor to avoid multiple-counting. Default is 1.
 #' @param thresholds A vector of posterior probabilities to calculate the summary statistics.
 #' @param weighted Whether to weight the cross-geography matches on FDR and FNR.
 #' @param digits How many digits to include in summary object. Default is 3.

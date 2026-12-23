@@ -28,6 +28,7 @@ test_that("deduplication changes retained links but leaves the fit intact", {
         summary(blocks, thresholds = .001, digits = 8)
     }
     expect_equal(geo(reduced)[7:12, 3], geo(full)[7:12, 3])
+    expect_equal(geo(reduced$EM)[7:12, 3], geo(full)[7:12, 3])
     expect_false(geo(reduced)[10, 3] == "0%")
 
     expect_warning(empty <- run(TRUE, 1), "No matches found")
