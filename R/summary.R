@@ -1,48 +1,39 @@
-summarize.em <- function(x, thresholds){
+summarize.em <- function(x, thresholds, pairwise = TRUE){
 
-    if("fastLink.EM" %in% class(x)){
-        em.out <- x
-        EM <- data.frame(em.out$patterns.w)
-        EM$zeta.j <- em.out$zeta.j
-        EM <- EM[order(EM[, "weights"]), ]
-        n1 <- em.out$nobs.a; n2 <- em.out$nobs.b
-    }else{
-        em.out <- x$EM
-        EM <- data.frame(em.out$patterns.w)
-        EM$zeta.j <- em.out$zeta.j
-        EM <- EM[order(EM[, "weights"]), ]
-        n1 <- x$nobs.a; n2 <- x$nobs.b
-    }
-
+    em.out <- if (inherits(x, "fastLink.EM")) x else x$EM
+    EM <- data.frame(em.out$patterns.w)
+    p <- em.out$zeta.j
+    n1 <- x$nobs.a
+    n2 <- x$nobs.b
     count <- min(n1, n2)
-    
-    ## Containers for thresholds
-    tmc <- rep(NA, length(thresholds))
-    tpc <- rep(NA, length(thresholds))
-    fpc <- rep(NA, length(thresholds))
-    fnc <- rep(NA, length(thresholds))
-    for(i in 1:length(thresholds)){
-        tmc[i] <- sum(EM$counts[EM$zeta.j >= thresholds[i]] * EM$zeta.j[EM$zeta.j >= thresholds[i]])
-        tpc[i] <- min(sum(EM$counts[EM$zeta.j >= thresholds[i]]), min(n1, n2))
-        fpc[i] <- sum(EM$counts[EM$zeta.j >= thresholds[i]] * (1 - EM$zeta.j[EM$zeta.j >= thresholds[i]]))
-        fnc[i] <- sum(EM$counts[EM$zeta.j < thresholds[i]] * (EM$zeta.j[EM$zeta.j < thresholds[i]]))
-    }
 
-    ## Expected match rate
-    exp.match <- sum(EM$counts * EM$zeta.j)
+    # Keep record-based match totals and the geographic weighting scheme.
+    # Ordinary error rates use all pairs scored before deduplication.
+    counts <- if (pairwise) model_counts(em.out, n1, n2) else EM$counts
+    tmc <- tpc <- fpc <- fnc <- declared <- numeric(length(thresholds))
+    for (i in seq_along(thresholds)) {
+        cells <- expected_cells(p, counts, thresholds[i])
+        selected <- p >= thresholds[i]
+        tmc[i] <- sum(EM$counts[selected] * p[selected])
+        tpc[i] <- min(sum(EM$counts[selected]), count)
+        fpc[i] <- cells["fp"]
+        fnc[i] <- cells["fn"]
+        declared[i] <- if (pairwise) sum(counts[selected]) else tpc[i]
+    }
+    exp.match <- sum(counts * p)
 
     ## Expected number of exact matches
     gamma.ind <- grep("gamma.[[:digit:]]", names(EM))
-    exact.match.ind <- which(rowSums(EM[,gamma.ind]) == length(gamma.ind)*2)
+    exact.match.ind <- which(rowSums(EM[, gamma.ind, drop = FALSE]) == length(gamma.ind)*2)
     if(length(exact.match.ind) == 0){
         exact.matches <- 0
     }else{
         exact.matches <- EM$counts[exact.match.ind]
     }
     
-    out <- data.frame(t(c(count, tmc, tpc, fpc, fnc, exp.match, exact.matches, n1, n2)))
+    out <- data.frame(t(c(count, tmc, tpc, fpc, fnc, declared, exp.match, exact.matches, n1, n2)))
     names(out) <- c("count", paste0("tmc.", thresholds*100), paste0("tpc.", thresholds*100), paste0("fpc.", thresholds*100),  
-                    paste0("fnc.", thresholds*100),  "exp.match", "exact.matches", "nobs.a", "nobs.b")
+                    paste0("fnc.", thresholds*100), paste0("declared.", thresholds*100), "exp.match", "exact.matches", "nobs.a", "nobs.b")
 
     return(out)
     
@@ -63,7 +54,7 @@ summarize.agg <- function(x, num.comparisons, weighted){
         matchcount <- cbind(matchcount, matchcount.E)
         colnames(matchcount) <- c(names(y)[grep("tpc.", names(y))], "matchcount.E")
         ## FDR
-        fdr <- 100 * (y[,grep("fpc.", names(y))]) * 1 / (y[,grep("tpc.", names(y))])
+        fdr <- 100 * (y[,grep("fpc.", names(y))]) / y[,grep("declared.", names(y))]
         names(fdr) <- names(y)[grep("fpc.", names(y))]
         ## FNR
         fnr <- 100 * (y[,grep("fnc.", names(y))]) / y$exp.match ## min(y$nobs.a, y$nobs.b)
@@ -141,6 +132,12 @@ summarize.agg <- function(x, num.comparisons, weighted){
 #' \code{summary.fastLink()} calculates and outputs FDR, FNR, match counts, and match rates for
 #' estimated matches from a fastLink() object.
 #'
+#' @details For ordinary fits and aggregates without geographic weighting, the false
+#' discovery and false negative rates use the model probabilities of all
+#' pairs before deduplication and name reweighting. Match counts and match
+#' rates retain their record-based definitions. Geographic summaries use
+#' their own within- and across-geography weighting rules.
+#'
 #' @usage \method{summary}{fastLink}(object, num.comparisons = 1,
 #' thresholds = c(.95, .85, .75), weighted = TRUE, digits = 3, ...)
 #' @param object Either a single `fastLink` or `fastLink.EM` object, or a list of `fastLink` or `fastLink.EM` objects
@@ -170,8 +167,8 @@ summary.fastLink <- function(object, num.comparisons = 1, thresholds = c(.95, .8
         out.agg <- summarize.agg(out, num.comparisons = num.comparisons, weighted = weighted)
     }else if("fastLink.agg" %in% class(object) & "across.geo" %in% names(object)){
         ## Extract and calculate counts
-        out.w <- as.data.frame(do.call(rbind, lapply(object[["within.geo"]], function(x){summarize.em(x, thresholds = thresholds)})))
-        out.a <- as.data.frame(do.call(rbind, lapply(object[["across.geo"]], function(x){summarize.em(x, thresholds = thresholds)})))
+        out.w <- as.data.frame(do.call(rbind, lapply(object[["within.geo"]], summarize.em, thresholds = thresholds, pairwise = FALSE)))
+        out.a <- as.data.frame(do.call(rbind, lapply(object[["across.geo"]], summarize.em, thresholds = thresholds, pairwise = FALSE)))
         out <- list(within = data.frame(t(colSums(out.w))), across = data.frame(t(colSums(out.a))))
         out.agg <- summarize.agg(out, num.comparisons = num.comparisons, weighted = weighted)
     }else if("fastLink" %in% class(object) | "fastLink.EM" %in% class(object)){

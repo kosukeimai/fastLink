@@ -214,6 +214,8 @@ dedupeMatches <- function(matchesA, matchesB, EM, matchesLink,
     patterns <- patterns[order(patterns$rownum),]
     patterns$counts.y <- NULL; patterns$rownum <- NULL
     names(patterns) <- c(namevec, "counts", "weights", "p.gamma.j.m", "p.gamma.j.u")
+    # Model-based error rates need the original frequency of each pattern.
+    EM$pair.counts <- EM$patterns.w[, "counts"]
     EM$patterns.w <- as.matrix(patterns)
 
     ## --------------------------

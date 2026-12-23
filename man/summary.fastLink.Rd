@@ -26,3 +26,10 @@ A correction factor to avoid multiple-counting. Default is NULL}
 \code{summary.fastLink()} calculates and outputs FDR, FNR, match counts, and match rates for
 estimated matches from a fastLink() object.
 }
+\details{
+For ordinary fits and aggregates without geographic weighting, the false
+discovery and false negative rates use the model probabilities of all
+pairs before deduplication and name reweighting. Match counts and match
+rates retain their record-based definitions. Geographic summaries use
+their own within- and across-geography weighting rules.
+}
