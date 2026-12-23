@@ -28,7 +28,8 @@ estimated matches from a fastLink() object.
 }
 \details{
 Error rates describe the threshold rule on all scored pairs before
-deduplication and name reweighting. Match totals use retained links.
+deduplication and name reweighting. Match counts use retained links after
+deduplication. Otherwise the count is capped at the smaller file size.
 For geographic summaries, pooled false discoveries use all declared
 pairs. Pooled false negative rates divide both missed and expected
 matches across areas by num.comparisons before adding the corresponding
