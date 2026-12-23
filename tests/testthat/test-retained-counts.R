@@ -23,6 +23,13 @@ test_that("deduplication changes retained links but leaves the fit intact", {
     expect_equal(totals$tpc.0.1, length(reduced$matches$inds.a))
     expect_equal(totals$tmc.0.1, sum(reduced$posterior))
 
+    geo <- function(fit) {
+        blocks <- aggregateEM(list(fit, fit), c(TRUE, FALSE))
+        summary(blocks, thresholds = .001, digits = 8)
+    }
+    expect_equal(geo(reduced)[7:12, 3], geo(full)[7:12, 3])
+    expect_false(geo(reduced)[10, 3] == "0%")
+
     expect_warning(empty <- run(TRUE, 1), "No matches found")
     expect_identical(empty$EM, full$EM)
     expect_equal(empty$retained.counts, integer(length(ids)))

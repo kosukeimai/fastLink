@@ -27,10 +27,11 @@ A correction factor to avoid multiple-counting. Default is NULL}
 estimated matches from a fastLink() object.
 }
 \details{
-For ordinary fits and aggregates without geographic weighting, the false
-discovery and false negative rates use the model probabilities of all
-pairs before deduplication and name reweighting. Match counts and match
-rates for deduplicated fits use only retained links at each threshold.
-Lowering a summary threshold cannot recover discarded links. Geographic summaries use
-their own within- and across-geography weighting rules.
+Error rates describe the threshold rule on all scored pairs before
+deduplication and name reweighting. Match totals use retained links.
+For geographic summaries, pooled false discoveries use all declared
+pairs. Pooled false negative rates divide both missed and expected
+matches across areas by num.comparisons before adding the corresponding
+within-area counts. With weighted = TRUE, each area contributes to the
+pooled rate. Otherwise each area uses its own denominator.
 }
