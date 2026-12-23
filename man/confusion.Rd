@@ -12,8 +12,9 @@ confusion(object, threshold)
 \item{threshold}{The matching threshold above which a pair is a true match. Default is .85}
 }
 \value{
-'confusion()' returns two tables - one calculating the confusion table, and another
-calculating a series of additional summary statistics.
+A list with \code{confusion.table}, a matrix of unrounded expected
+counts, and \code{addition.info}, summary statistics rounded to two decimal
+places. Use \code{round(result$confusion.table, 2)} for display.
 }
 \description{
 Calculate confusion table after running fastLink().
